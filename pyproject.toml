@@ -1,5 +1,5 @@
 [project]
-name = "django-auth-rest"
+name = "dj-auth-rest"
 dynamic = ["version"]
 
 authors = [{ name = "Qcial.Com", email = "contact@qcial.com" }]
@@ -59,6 +59,7 @@ fallback_version = "0.1.dev0"
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
 ]
 
 [tool.pytest.ini_options]
