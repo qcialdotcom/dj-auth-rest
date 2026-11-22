@@ -1,0 +1,67 @@
+[project]
+name = "django-auth-rest"
+dynamic = ["version"]
+
+authors = [{ name = "Qcial.Com", email = "contact@qcial.com" }]
+
+maintainers = [{ name = "Qcial.Com", email = "contact@qcial.com" }]
+
+description = "Complete, production-ready authentication for Django. Secure user accounts with TOTP, 2FA, social authentication, and all the essential features in one solution."
+
+readme = "README.md"
+
+license = "MIT"
+license-files = ["LICENSE"]
+
+requires-python = ">=3.12"
+
+dependencies = [
+]
+
+keywords = [
+]
+
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Framework :: Django",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Software Development :: Authentication/Directory",
+    "Topic :: Software Development :: Libraries",
+]
+
+[project.urls]
+Homepage = "https://QcialDotCom.github.io/dj-auth-rest/"
+Documentation = "https://QcialDotCom.github.io/dj-auth-rest/"
+Repository = "https://github.com/QcialDotCom/dj-auth-rest"
+Issues = "https://github.com/QcialDotCom/dj-auth-rest/issues/"
+Company = "https://qcial.com"
+
+[build-system]
+requires = ["setuptools>=68", "wheel", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["dj_auth_rest*"]
+exclude = ["dj_auth_rest_project*"]
+
+[tool.setuptools_scm]
+local_scheme = "no-local-version"
+fallback_version = "0.1.dev0"
+
+[dependency-groups]
+dev = [
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "dj_auth_rest.settings"
+python_files = ["test_*.py", "*_tests.py"]
+python_classes = ["Test*", "Post*"]

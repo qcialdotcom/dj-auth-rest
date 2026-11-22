@@ -1,0 +1,50 @@
+# Development and testing directories
+prune .github
+prune src/tests
+prune helper_html
+prune dist
+prune build
+prune node_modules
+prune src/dj_auth_rest_project
+
+# Virtual environments and caches
+prune .venv
+prune venv
+prune env
+prune .tox
+prune .pytest_cache
+prune .mypy_cache
+prune __pycache__
+
+# IDE/editor files
+prune .vscode
+prune .idea
+
+# Generated package metadata
+prune src/dj_auth_rest.egg-info
+prune *.egg-info
+
+# Local development files
+exclude src/manage.py
+exclude src/db.sqlite3
+exclude .env
+exclude .env.*
+exclude .DS_Store
+exclude *.py[cod]
+exclude *.swp
+exclude *.swo
+exclude *~
+exclude .coverage
+exclude coverage.xml
+exclude uv.lock
+exclude .python-version
+exclude src/pytest.ini
+
+# Git files
+exclude .gitignore
+exclude .gitattributes
+
+# Documentation and contribution files
+exclude CONTRIBUTING.md
+exclude RELEASE.md
+exclude CODE_OF_CONDUCT.md
