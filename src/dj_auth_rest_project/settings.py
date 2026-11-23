@@ -223,7 +223,7 @@ DATABASES = _database
 # Auth User model
 # ====================================
 
-AUTH_USER_MODEL = "dj_auth_rest.User"
+AUTH_USER_MODEL = "dj_auth_rest.DjAuthRestUser"
 
 
 # ==============================
