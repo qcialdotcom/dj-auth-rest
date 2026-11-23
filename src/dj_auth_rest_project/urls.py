@@ -4,10 +4,40 @@ dj_auth_rest_project.urls
 
 Root URL configuration for dj_auth_rest_project.
 """
+
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework.permissions import AllowAny, IsAdminUser
+
+# Admin panel customization
+admin.site.site_header = "Django REST Auth Admin"
+admin.site.index_title = "Admin Panel | Django REST Auth"
+admin.site.site_title = "Django REST Auth Admin"
+
+# Swagger Docs permission: AllowAny in DEBUG, IsAdminUser otherwise
+schema_permission = [AllowAny] if settings.DEBUG else [IsAdminUser]
+
+schema_urlpatterns = [
+    path(
+        "api/schema/",
+        SpectacularAPIView.as_view(permission_classes=schema_permission),
+        name="schema",
+    ),
+    path(
+        "api/docs/",
+        SpectacularSwaggerView.as_view(
+            url_name="schema", permission_classes=schema_permission
+        ),
+        name="docs",
+    ),
+]
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('api/', include('dj_auth_rest.urls')),
+    path("", RedirectView.as_view(pattern_name="docs", permanent=False)),
+    path("admin/", admin.site.urls),
+    *schema_urlpatterns,
+    path("api/auth/", include("dj_auth_rest.urls")),
 ]
