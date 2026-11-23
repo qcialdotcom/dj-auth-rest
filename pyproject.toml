@@ -16,9 +16,26 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 
 dependencies = [
+    "django>=6.0.0",
+    "djangorestframework>=3.15",
+    "djangorestframework-simplejwt>=5.5.1",
 ]
 
 keywords = [
+    "django",
+    "rest-framework",
+    "authentication",
+    "authorization",
+    "user-management",
+    "social-auth",
+    "two-factor-authentication",
+    "totp",
+    "jwt",
+    "api-security",
+    "user-registration",
+    "password-reset",
+    "email-verification",
+    "account-management",
 ]
 
 classifiers = [
@@ -58,7 +75,9 @@ fallback_version = "0.1.dev0"
 
 [dependency-groups]
 dev = [
+    "drf-spectacular>=0.30.0",
     "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
 ]
 
 [tool.pytest.ini_options]
