@@ -5,27 +5,145 @@ dj_auth_rest_project.settings
 Settings for dj_auth_rest_project project.
 """
 
+import os
+import sys
+from datetime import timedelta
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
-SECRET_KEY = "django-insecure-r5^a9o@&tbnh8+n3(p-1*v-ist9g5kxx8v!e3z7^y74&nhw%j^"
+# ====================================
+# Core setup
+# ====================================
 
-DEBUG = True
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-ALLOWED_HOSTS = []
+IGNORE_DIR = BASE_DIR / ".ignore"
+
+DEBUG = os.getenv("DEBUG", "False").lower() == "true"
+
+TESTING = "--test" in sys.argv
 
 
-INSTALLED_APPS = [
+# ====================================
+# Secret Key
+# ====================================
+
+if DEBUG or TESTING:
+    _secret_key = "django-insecure-*m!0vpo9ljaxwj_w&heqh!lu0$0v2cj9inqyg95afryh_!7=ph"
+else:
+    _secret_key = os.getenv("DJANGO_SECRET_KEY")
+
+if not _secret_key:
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY environment variable is required.")
+
+SECRET_KEY = _secret_key
+
+
+# ====================================
+# Allowed Hosts
+# ====================================
+
+if DEBUG or TESTING:
+    _allowed_hosts = ["localhost", "127.0.0.1"]
+else:
+    _allowed_hosts_value = os.getenv("DJANGO_ALLOWED_HOSTS")
+
+    if not _allowed_hosts_value:
+        raise ImproperlyConfigured(
+            "DJANGO_ALLOWED_HOSTS environment variable is required."
+        )
+
+    _allowed_hosts = [
+        host.strip() for host in _allowed_hosts_value.split(",") if host.strip()
+    ]
+
+ALLOWED_HOSTS = _allowed_hosts
+
+
+# ====================================
+# CORS configuration
+# ====================================
+
+if DEBUG or TESTING:
+    _cors_allowed_origin_regexes = [
+        r"^http://localhost:\d+$",
+        r"^http://127\.0\.0\.1:\d+$",
+    ]
+else:
+    _allowed_origins_value = os.getenv("DJANGO_CORS_ALLOWED_ORIGIN_REGEXES")
+
+    if not _allowed_origins_value:
+        raise ImproperlyConfigured(
+            "DJANGO_CORS_ALLOWED_ORIGIN_REGEXES environment variable is required."
+        )
+
+    _cors_allowed_origin_regexes = [
+        origin.strip() for origin in _allowed_origins_value.split(",") if origin.strip()
+    ]
+
+CORS_ALLOWED_ORIGIN_REGEXES = _cors_allowed_origin_regexes
+
+
+# ====================================
+# Production security settings
+# ====================================
+
+if not DEBUG and not TESTING:
+    CSRF_TRUSTED_ORIGINS = [
+        ORIGIN.strip()
+        for ORIGIN in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
+        if ORIGIN
+    ]
+    if not CSRF_TRUSTED_ORIGINS:
+        raise ImproperlyConfigured(
+            "DJANGO_CSRF_TRUSTED_ORIGINS environment variable is not set."
+        )
+    CSRF_COOKIE_SECURE = True
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_HSTS_SECONDS = 31536000  # HTTPS for 1 year
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_PROXY_SSL_HEADER = ("DJANGO_HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SECURE = True
+    SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+    SESSION_SAVE_EVERY_REQUEST = True
+    X_FRAME_OPTIONS = "DENY"
+
+
+# ====================================
+# Installed Apps
+# ====================================
+
+_installed_apps = [
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # third-party apps
+    "rest_framework",
+    "drf_spectacular",
+    # project apps
+    "dj_auth_rest",
 ]
 
-MIDDLEWARE = [
+if DEBUG or TESTING:
+    _installed_apps += []
+
+INSTALLED_APPS = _installed_apps
+
+
+# ====================================
+# Middleware
+# ====================================
+
+_middleware = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -35,12 +153,27 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+if DEBUG or TESTING:
+    _middleware += []
+
+MIDDLEWARE = _middleware
+
+
+# ====================================
+# Root url config
+# ====================================
+
 ROOT_URLCONF = "dj_auth_rest_project.urls"
+
+
+# ====================================
+# Template config
+# ====================================
 
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -52,16 +185,77 @@ TEMPLATES = [
     },
 ]
 
+
+# ====================================
+# Application server type
+# ====================================
+
 WSGI_APPLICATION = "dj_auth_rest_project.wsgi.application"
 
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+# ====================================
+# Database config
+# ====================================
+
+if DEBUG or TESTING:
+    os.makedirs(IGNORE_DIR / ".db", exist_ok=True)
+
+    _database = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": IGNORE_DIR / ".db" / "db.sqlite3",
+        }
     }
+else:
+    _database = {
+        "default": dj_database_url.config(
+            env="DATABASE_URL",
+            conn_max_age=600,
+            ssl_require=True,
+        )
+    }
+
+
+DATABASES = _database
+
+
+# ====================================
+# Auth User model
+# ====================================
+
+AUTH_USER_MODEL = "dj_auth_rest.User"
+
+
+# ==============================
+# REST Framework settings
+# ==============================
+
+REST_FRAMEWORK = {
+    "COERCE_DECIMAL_TO_STRING": False,
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "apps.accounts.exceptions.user_not_found_exception_handler",
 }
 
+
+# ==============================
+# Simple JWT settings
+# ==============================
+
+SIMPLE_JWT = {
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=20),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+}
+
+
+# ====================================
+# Password validation
+# ====================================
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -79,6 +273,10 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+# ====================================
+# Internationalization
+# ====================================
+
 LANGUAGE_CODE = "en-us"
 
 TIME_ZONE = "UTC"
@@ -88,11 +286,84 @@ USE_I18N = True
 USE_TZ = True
 
 
-STATIC_URL = "static/"
+# ====================================
+# Static files
+# ====================================
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+STATICFILES_DIRS = [BASE_DIR / "static"]
+
+if DEBUG or TESTING:
+    _static_url = "/static/"
+else:
+    _static_url = os.getenv("DJANGO_STATIC_URL")
+
+    if not _static_url:
+        raise ImproperlyConfigured(
+            "DJANGO_STATIC_URL environment variable is required."
+        )
+
+    _static_url = _static_url if _static_url.endswith("/") else _static_url + "/"
+
+STATIC_URL = _static_url
 
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
+# ====================================
+# Media files configuration
+# ====================================
+
+MEDIA_URL = "/media/"
+
+MEDIA_ROOT = BASE_DIR / "media"
+
+
+# ====================================
+# Email config
+# ====================================
+
+if DEBUG or TESTING:
+    os.makedirs(IGNORE_DIR / ".emails", exist_ok=True)
+
+    _mailer = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.filebased.EmailBackend",
+            "OPTIONS": {
+                "file_path": IGNORE_DIR / ".emails",
+            },
+        }
+    }
+    _default_from_email = "dev@localhost"
+    _default_recipient_email = "recipient@localhost"
+else:
+    _mailer = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": os.getenv("DJANGO_EMAIL_HOST"),
+                "use_tls": os.getenv("DJANGO_EMAIL_USE_TLS", "True").lower() == "true",
+                "username": os.getenv("DJANGO_EMAIL_HOST_USER"),
+                "password": os.getenv("DJANGO_EMAIL_HOST_PASSWORD"),
+            },
+        }
+    }
+    _default_from_email = os.getenv("DJANGO_DEFAULT_FROM_EMAIL")
+    _default_recipient_email = os.getenv("DJANGO_DEFAULT_RECIPIENT_EMAIL")
+
+MAILERS = _mailer
+
+DEFAULT_FROM_EMAIL = _default_from_email
+
+DEFAULT_RECIPIENT_EMAIL = _default_recipient_email
+
+# ==============================
+# Spectacular settings
+# ==============================
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "DJ Auth REST Project API",
+    "DESCRIPTION": "API documentation for DJ Auth REST Project application.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
 }
