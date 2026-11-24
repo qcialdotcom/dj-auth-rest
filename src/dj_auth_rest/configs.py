@@ -50,7 +50,7 @@ default_settings = {
                     "MAX_BACKUP_CODES": 10,
                 }
             ),
-            "OTP": ObjDict(
+            "EMAIL_OTP": ObjDict(
                 {
                     "OTP_EXPIRATION_MINUTES": 10,
                     "RESEND_OTP_INTERVAL_SECONDS": 60,

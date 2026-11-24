@@ -200,8 +200,8 @@ class Purpose(models.TextChoices):
     TWO_FACTOR_AUTH = "two_factor_auth", "Two-Factor Authentication"
 
 
-class Otp(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="otps")
+class EmailOtp(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="email_otps")
     code = models.CharField(max_length=6)
     is_used = models.BooleanField(default=False)
     purpose = models.CharField(max_length=50, choices=Purpose.choices)
@@ -215,7 +215,7 @@ class Otp(models.Model):
     @property
     def expires_at(self):
         return self.created_at + timedelta(
-            minutes=settings.MODEL.OTP.OTP_EXPIRATION_MINUTES
+            minutes=settings.MODEL.EMAIL_OTP.OTP_EXPIRATION_MINUTES
         )
 
     @property
@@ -231,13 +231,13 @@ class Otp(models.Model):
             User.objects.select_for_update().get(pk=user.pk)
 
             latest_otp = (
-                Otp.objects.filter(user=user, purpose=purpose)
+                EmailOtp.objects.filter(user=user, purpose=purpose)
                 .order_by("-created_at")
                 .first()
             )
 
             if latest_otp:
-                cooldown = settings.MODEL.OTP.RESEND_OTP_INTERVAL_SECONDS
+                cooldown = settings.MODEL.EMAIL_OTP.RESEND_OTP_INTERVAL_SECONDS
                 elapsed = (timezone.now() - latest_otp.created_at).total_seconds()
 
                 if elapsed < cooldown:
