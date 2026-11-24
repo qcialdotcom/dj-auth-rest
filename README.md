@@ -37,7 +37,7 @@ Clone the repository and create the development environment:
 ```bash
 git clone https://github.com/QcialDotCom/dj-auth-rest.git
 cd dj-auth-rest
-uv sync
+uv sync --all-extras
 ```
 
 Run the test suite:
