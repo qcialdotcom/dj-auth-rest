@@ -128,6 +128,9 @@ theme/static_src/node_modules/
 theme/static/css/dist/
 staticfiles/
 
+# ruff
+.ruff_cache/
+
 # Django migrations
 # The project is still under active development and has not been released yet.
 # Migrations may change frequently, so they are temporarily excluded from version control.

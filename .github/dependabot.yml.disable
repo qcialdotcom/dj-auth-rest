@@ -1,0 +1,59 @@
+version: 2
+
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+
+    schedule:
+      interval: "weekly"
+
+    open-pull-requests-limit: 5
+
+    commit-message:
+      prefix: "chore(deps)"
+
+    groups:
+      security:
+        patterns:
+          - "cryptography"
+          - "pyotp"
+          - "qrcode"
+          - "requests"
+          - "google-auth"
+
+      testing:
+        patterns:
+          - "pytest*"
+
+      development:
+        patterns:
+          - "ruff"
+          - "drf-spectacular"
+          - "django-cors-headers"
+          - "dj-database-url"
+          - "python-dotenv"
+          - "gunicorn"
+
+    ignore:
+      - dependency-name: "django"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "djangorestframework"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "djangorestframework-simplejwt"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+
+    schedule:
+      interval: "monthly"
+
+    open-pull-requests-limit: 5
+
+    commit-message:
+      prefix: "ci(actions)"
+
+    groups:
+      github-actions:
+        patterns:
+          - "*"
