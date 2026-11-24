@@ -367,3 +367,24 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
 }
+
+
+# ====================================
+# dj_auth_rest app settings
+# ====================================
+
+if DEBUG or TESTING:
+    _encryption_key = "rX_pFiUNcgLGgm_CMtJBTgQMjY9rBTQ2HzKSNBupx5I="
+else:
+    _encryption_key = os.getenv("DJANGO_ENCRYPTION_KEY")
+
+    if not _encryption_key:
+        raise ImproperlyConfigured(
+            "DJANGO_ENCRYPTION_KEY environment variable is required."
+        )
+
+DJ_AUTH_REST = {
+    "SETTINGS" : {
+        "ENCRYPTION_KEY": _encryption_key,
+    }
+}

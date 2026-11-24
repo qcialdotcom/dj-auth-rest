@@ -5,14 +5,11 @@ Configuration settings for the dj_auth_rest app.
 """
 
 from django.conf import settings as django_settings
-from django.contrib.auth import get_user_model
 from django.test.signals import setting_changed
 from django.utils.functional import LazyObject
 from django.utils.module_loading import import_string
 
 DJ_AUTH_REST_SETTINGS_NAMESPACE = "DJ_AUTH_REST"
-
-User = get_user_model()
 
 
 class ObjDict(dict):
@@ -20,7 +17,7 @@ class ObjDict(dict):
         try:
             val = self[item]
 
-            if isinstance(val, str):
+            if isinstance(val, str) and "." in val:
                 val = import_string(val)
             elif isinstance(val, (list, tuple)):
                 val = [import_string(v) if isinstance(v, str) else v for v in val]

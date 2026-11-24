@@ -9,12 +9,14 @@ import secrets
 from datetime import timedelta
 from typing import ClassVar
 
+from django.conf import settings as django_settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
 
-from .configs import User, settings
+from .configs import settings
 from .utils.encryption import decrypt, encrypt
 from .validators import validate_username
 
@@ -110,7 +112,9 @@ class DjAuthRestUser(AbstractUser):
 
 
 class Totp(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="totp")
+    user = models.OneToOneField(
+        django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="totp"
+    )
     secret_key = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
     is_enabled = models.BooleanField(default=False)
@@ -158,7 +162,9 @@ class SocialAccountProvider(models.TextChoices):
 
 class SocialAccountLinked(models.Model):
     user = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="social_accounts"
+        django_settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="social_accounts",
     )
     provider = models.CharField(max_length=20, choices=SocialAccountProvider.choices)
     provider_user_id = models.CharField(max_length=255, db_index=True)
@@ -202,7 +208,11 @@ class Purpose(models.TextChoices):
 
 
 class EmailOtp(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="email_otps")
+    user = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="email_otps",
+    )
     code = models.CharField(max_length=6)
     is_used = models.BooleanField(default=False)
     purpose = models.CharField(max_length=50, choices=Purpose.choices)
@@ -229,7 +239,7 @@ class EmailOtp(models.Model):
 
     def generate_otp(self, user, purpose):
         with transaction.atomic():
-            User.objects.select_for_update().get(pk=user.pk)
+            get_user_model().objects.select_for_update().get(pk=user.pk)
 
             latest_otp = (
                 EmailOtp.objects.filter(user=user, purpose=purpose)
@@ -286,7 +296,9 @@ class TwoFactorAuthType(models.TextChoices):
 
 class TwoFactorAuth(models.Model):
     user = models.OneToOneField(
-        User, on_delete=models.CASCADE, related_name="two_factor_auth"
+        django_settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="two_factor_auth",
     )
     is_enabled = models.BooleanField(default=False)
     default_method = models.CharField(
