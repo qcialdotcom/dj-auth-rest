@@ -51,8 +51,15 @@ default_settings = {
                 {
                     "OTP_EXPIRATION_MINUTES": 10,
                     "RESEND_OTP_INTERVAL_SECONDS": 60,
+                    "LENGTH": 6,
                 }
             ),
+        }
+    ),
+    "SERRIALIZERS": ObjDict({}),
+    "SETTINGS": ObjDict(
+        {
+            "ENCRYPTION_KEY": None,
         }
     ),
 }
