@@ -15,6 +15,7 @@ from django.db import models, transaction
 from django.utils import timezone
 
 from .configs import User, settings
+from .utils.encryption import decrypt, encrypt
 from .validators import validate_username
 
 
@@ -248,7 +249,7 @@ class EmailOtp(models.Model):
 
             self.user = user
             self.purpose = purpose
-            self.code = str(secrets.randbelow(900000) + 100000)
+            self.code = encrypt(str(secrets.randbelow(900000) + 100000))
             self.save()
 
         return self
@@ -266,7 +267,7 @@ class EmailOtp(models.Model):
             if not otp or otp.is_expired_or_used:
                 return False
 
-            if not secrets.compare_digest(otp.code, str(code)):
+            if not secrets.compare_digest(decrypt(otp.code), str(code)):
                 return False
 
             otp.is_used = True
