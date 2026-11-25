@@ -9,15 +9,17 @@ import secrets
 from datetime import timedelta
 from typing import ClassVar
 
+import pyotp
 from django.conf import settings as django_settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
-from django.db import models, transaction
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
 from .configs import settings
+from .utils.encryption import decrypt, encrypt
 from .validators import validate_username
 
 
@@ -132,10 +134,134 @@ class Totp(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     @staticmethod
-    def generate_secret_key():
-        return secrets.token_urlsafe(32)
+    def generate_totp_secret():
+        return pyotp.random_base32()
 
-    def __str__(self) -> str:
+    @classmethod
+    def create_totp_setup(cls, user):
+        with transaction.atomic():
+            existing = cls.objects.select_for_update().filter(user=user).first()
+
+            if existing:
+                if existing.backup_codes.exists():
+                    raise ValueError(
+                        "TOTP is already enabled. Disable the old one before creating a new one."
+                    )
+
+                existing.delete()
+
+            secret = cls.generate_totp_secret()
+
+            try:
+                cls.objects.create(user=user, secret_key=encrypt(secret))
+            except IntegrityError:
+                raise ValueError("TOTP already exists for this user.")
+
+            return pyotp.TOTP(secret).provisioning_uri(
+                name=user.get_username(),
+                issuer_name=settings.MODEL.TOTP.TOTP_ISSUER,
+            )
+
+    @classmethod
+    def _get_user_totp_model_obj(cls, user):
+        totp = cls.objects.filter(user=user).first()
+        if not totp:
+            raise ValueError("User does not have an associated with TOTP")
+
+        return totp
+
+    @classmethod
+    def verify_totp_code(cls, user, input_code):
+        totp = cls._get_user_totp_model_obj(user)
+
+        try:
+            secret = decrypt(totp.secret_key)
+        except ValueError:
+            return False
+
+        return pyotp.TOTP(secret).verify(input_code, valid_window=1)
+
+    @classmethod
+    def confirm_totp_setup(cls, user, input_code):
+        with transaction.atomic():
+            totp = cls.objects.select_for_update().filter(user=user).first()
+
+            if not totp:
+                raise ValueError("User does not have an associated TOTP secret.")
+
+            if BackupCode.objects.filter(totp=totp).exists():
+                raise ValueError("Backup codes already exist for this user.")
+
+            if not cls.verify_totp_code(user, input_code):
+                raise ValueError("Invalid TOTP code.")
+
+            return cls.store_backup_codes(user, BackupCode.generate_backup_codes())
+
+    @classmethod
+    def disable_totp(cls, user):
+        with transaction.atomic():
+            totp = cls.objects.filter(user=user).first()
+            if not totp:
+                raise ValueError("User does not have an associated TOTP secret.")
+
+            BackupCode.objects.filter(totp=totp).delete()
+            totp.delete()
+
+    @classmethod
+    def store_backup_codes(cls, user, codes):
+        with transaction.atomic():
+            totp = cls._get_user_totp_model_obj(user)
+
+            BackupCode.objects.filter(totp=totp).delete()
+
+            backup_codes = [
+                BackupCode(
+                    totp=totp,
+                    code=encrypt(code),
+                )
+                for code in codes
+            ]
+
+            BackupCode.objects.bulk_create(backup_codes)
+
+            return codes
+
+    @classmethod
+    def verify_backup_code(cls, user, input_code):
+        with transaction.atomic():
+            totp = cls._get_user_totp_model_obj(user)
+
+            backup_codes = BackupCode.objects.select_for_update().filter(
+                totp=totp,
+                is_used=False,
+            )
+
+            for code_obj in backup_codes:
+                try:
+                    decrypted_code = decrypt(code_obj.code)
+                except ValueError:
+                    continue
+
+                if secrets.compare_digest(decrypted_code, input_code):
+                    code_obj.is_used = True
+                    code_obj.save(update_fields=["is_used"])
+                    return True
+
+        return False
+
+    @classmethod
+    def rotate_backup_codes(cls, user):
+        with transaction.atomic():
+            totp = cls.objects.select_for_update().filter(user=user).first()
+
+            if not totp:
+                raise ValueError("User does not have an associated TOTP secret.")
+
+            new_codes = BackupCode.generate_backup_codes()
+
+            return cls.store_backup_codes(user, new_codes)
+
+    def __str__(self):
         return f"TOTP for {self.user.get_username()}"
 
 
@@ -172,7 +298,7 @@ class BackupCode(models.Model):
             for _ in range(int(settings.MODEL.TOTP.MAX_BACKUP_CODES))
         ]
 
-    def __str__(self) -> str:
+    def __str__(self):
         status = "used" if self.is_used else "unused"
         return f"Backup code for {self.totp.user.get_username()} ({status})"
 
