@@ -11,13 +11,13 @@ from typing import ClassVar
 
 from django.conf import settings as django_settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
 
 from .configs import settings
-from .utils.encryption import decrypt, encrypt
 from .validators import validate_username
 
 
@@ -35,6 +35,8 @@ class DjAuthRestUser(AbstractUser):
     is_deleted = models.BooleanField(default=False, db_index=True)
     deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
+    is_banned = models.BooleanField(default=False, db_index=True)
+
     USERNAME_FIELD = settings.MODEL.USER.USERNAME_FIELD
 
     REQUIRED_FIELDS: ClassVar[list[str]] = [
@@ -51,16 +53,25 @@ class DjAuthRestUser(AbstractUser):
         abstract = settings.MODEL.USER.ABSTRACT
 
     def clean(self):
-        self.email = self.email.lower().strip()
+        super().clean()
+
+        if self.email:
+            self.email = self.email.lower().strip()
 
         if not self.username:
             self.username = None
 
-        super().clean()
-
     def save(self, *args, **kwargs):
+        if self.is_superuser and not (self.is_banned or self.is_deleted):
+            self.is_active = True
+
         self.full_clean()
         super().save(*args, **kwargs)
+
+    def ban(self):
+        self.is_banned = True
+        self.is_active = False
+        self.save()
 
     def is_eligible_for_recovery(self):
         if not self.is_deleted or not self.deleted_at:
@@ -85,7 +96,8 @@ class DjAuthRestUser(AbstractUser):
 
         self.is_deleted = False
         self.deleted_at = None
-        self.is_active = True
+        if not self.is_banned:
+            self.is_active = True
         self.save()
 
     def mark_as_deleted(self):
@@ -213,10 +225,11 @@ class EmailOtp(models.Model):
         on_delete=models.CASCADE,
         related_name="email_otps",
     )
-    code = models.CharField(max_length=6)
+    code = models.CharField(max_length=255)
     is_used = models.BooleanField(default=False)
     purpose = models.CharField(max_length=50, choices=Purpose.choices)
     created_at = models.DateTimeField(auto_now_add=True)
+    attempts = models.PositiveIntegerField(default=0)
 
     class Meta:
         indexes: ClassVar = [
@@ -234,15 +247,20 @@ class EmailOtp(models.Model):
         return timezone.now() > self.expires_at
 
     @property
+    def is_max_attempts_reached(self):
+        return self.attempts >= settings.MODEL.EMAIL_OTP.MAX_ATTEMPTS
+
+    @property
     def is_expired_or_used(self):
         return self.is_expired or self.is_used
 
-    def generate_otp(self, user, purpose):
+    @classmethod
+    def generate_otp(cls, user, purpose):
         with transaction.atomic():
             get_user_model().objects.select_for_update().get(pk=user.pk)
 
             latest_otp = (
-                EmailOtp.objects.filter(user=user, purpose=purpose)
+                cls.objects.filter(user=user, purpose=purpose)
                 .order_by("-created_at")
                 .first()
             )
@@ -257,12 +275,16 @@ class EmailOtp(models.Model):
                         f"Please wait {int(cooldown - elapsed)} seconds."
                     )
 
-            self.user = user
-            self.purpose = purpose
-            self.code = encrypt(str(secrets.randbelow(900000) + 100000))
-            self.save()
+            length = settings.MODEL.EMAIL_OTP.LENGTH
+            code = f"{secrets.randbelow(10**length):0{length}d}"
 
-        return self
+            cls.objects.create(
+                user=user,
+                purpose=purpose,
+                code=make_password(code),
+            )
+
+        return code
 
     @classmethod
     def is_otp_valid(cls, code, user, purpose):
@@ -274,10 +296,12 @@ class EmailOtp(models.Model):
                 .first()
             )
 
-            if not otp or otp.is_expired_or_used:
+            if not otp or otp.is_expired_or_used or otp.is_max_attempts_reached:
                 return False
 
-            if not secrets.compare_digest(decrypt(otp.code), str(code)):
+            if not check_password(str(code), otp.code):
+                otp.attempts += 1
+                otp.save(update_fields=["attempts"])
                 return False
 
             otp.is_used = True

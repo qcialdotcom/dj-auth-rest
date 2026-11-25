@@ -45,6 +45,7 @@ default_settings = {
             "TOTP": ObjDict(
                 {
                     "MAX_BACKUP_CODES": 10,
+                    "TOTP_ISSUER": "dj-auth-rest",
                 }
             ),
             "EMAIL_OTP": ObjDict(
@@ -52,11 +53,12 @@ default_settings = {
                     "OTP_EXPIRATION_MINUTES": 10,
                     "RESEND_OTP_INTERVAL_SECONDS": 60,
                     "LENGTH": 6,
+                    "MAX_ATTEMPTS": 5,
                 }
             ),
         }
     ),
-    "SERRIALIZERS": ObjDict({}),
+    "SERIALIZERS": ObjDict({}),
     "SETTINGS": ObjDict(
         {
             "ENCRYPTION_KEY": None,
