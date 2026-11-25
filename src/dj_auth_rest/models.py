@@ -6,14 +6,14 @@ Models for the dj_auth_rest app.
 """
 
 import secrets
-from datetime import timedelta
-from typing import ClassVar
+from datetime import datetime, timedelta
+from typing import Any, ClassVar
 
 import pyotp
 from django.conf import settings as django_settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractBaseUser, AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone
@@ -55,7 +55,7 @@ class DjAuthRestUser(AbstractUser):
     class Meta(AbstractUser.Meta):
         abstract = settings.MODEL.USER.ABSTRACT
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
 
         if self.email:
@@ -73,11 +73,11 @@ class DjAuthRestUser(AbstractUser):
             if username_taken:
                 raise ValidationError(
                     {
-                        "username": "This username is already taken. Please choose a different one."
+                        "message": "This username is already taken. Please choose a different one."
                     }
                 )
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         if self.is_banned or self.is_deleted:
             self.is_active = False
         elif self.is_superuser:
@@ -86,12 +86,12 @@ class DjAuthRestUser(AbstractUser):
         self.full_clean()
         super().save(*args, **kwargs)
 
-    def ban(self):
+    def ban(self) -> None:
         self.is_banned = True
         self.is_active = False
         self.save()
 
-    def is_eligible_for_recovery(self):
+    def is_eligible_for_recovery(self) -> bool:
         if not self.is_deleted or not self.deleted_at:
             return False
 
@@ -101,7 +101,7 @@ class DjAuthRestUser(AbstractUser):
             days=settings.MODEL.USER.ACCOUNT_DELETION_RETENTION_DAYS
         )
 
-    def restore(self):
+    def restore(self) -> None:
         if not self.is_deleted or not self.deleted_at:
             raise ValidationError(
                 {
@@ -121,13 +121,13 @@ class DjAuthRestUser(AbstractUser):
         self.is_active = not self.is_banned and self.is_email_verified
         self.save()
 
-    def mark_as_deleted(self):
+    def mark_as_deleted(self) -> None:
         self.is_deleted = True
         self.deleted_at = timezone.now()
         self.is_active = False
         self.save()
 
-    def hard_delete(self):
+    def hard_delete(self) -> None:
         if not self.is_deleted or not self.deleted_at:
             raise ValidationError(
                 {
@@ -144,7 +144,7 @@ class DjAuthRestUser(AbstractUser):
 
         super().delete()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.email
 
 
@@ -156,11 +156,11 @@ class Totp(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     @staticmethod
-    def generate_totp_secret():
+    def generate_totp_secret() -> str:
         return pyotp.random_base32()
 
     @classmethod
-    def create_totp_setup(cls, user):
+    def create_totp_setup(cls, user: AbstractBaseUser) -> str:
         with transaction.atomic():
             existing = cls.objects.select_for_update().filter(user=user).first()
 
@@ -191,7 +191,7 @@ class Totp(models.Model):
             )
 
     @classmethod
-    def _get_user_totp_model_obj(cls, user):
+    def _get_user_totp_model_obj(cls, user: AbstractBaseUser) -> "Totp":
         totp = cls.objects.filter(user=user).first()
         if not totp:
             raise ValidationError(
@@ -201,7 +201,7 @@ class Totp(models.Model):
         return totp
 
     @classmethod
-    def verify_totp_code(cls, user, input_code):
+    def verify_totp_code(cls, user: AbstractBaseUser, input_code: str | int) -> bool:
         totp = cls.objects.filter(user=user).first()
         if not totp:
             return False
@@ -214,7 +214,9 @@ class Totp(models.Model):
         return pyotp.TOTP(secret).verify(str(input_code), valid_window=0)
 
     @classmethod
-    def confirm_totp_setup(cls, user, input_code):
+    def confirm_totp_setup(
+        cls, user: AbstractBaseUser, input_code: str | int
+    ) -> list[str]:
         with transaction.atomic():
             totp = cls.objects.select_for_update().filter(user=user).first()
 
@@ -242,7 +244,7 @@ class Totp(models.Model):
             return cls.store_backup_codes(user, BackupCode.generate_backup_codes())
 
     @classmethod
-    def disable_totp(cls, user):
+    def disable_totp(cls, user: AbstractBaseUser) -> None:
         with transaction.atomic():
             totp = cls.objects.filter(user=user).first()
             if not totp:
@@ -260,7 +262,7 @@ class Totp(models.Model):
             ).update(default_method=TwoFactorAuthType.EMAIL)
 
     @classmethod
-    def store_backup_codes(cls, user, codes):
+    def store_backup_codes(cls, user: AbstractBaseUser, codes: list[str]) -> list[str]:
         with transaction.atomic():
             totp = cls._get_user_totp_model_obj(user)
 
@@ -279,7 +281,7 @@ class Totp(models.Model):
             return codes
 
     @classmethod
-    def verify_backup_code(cls, user, input_code):
+    def verify_backup_code(cls, user: AbstractBaseUser, input_code: str) -> bool:
         if not isinstance(input_code, str):
             return False
 
@@ -302,7 +304,7 @@ class Totp(models.Model):
         return False
 
     @classmethod
-    def rotate_backup_codes(cls, user):
+    def rotate_backup_codes(cls, user: AbstractBaseUser) -> list[str]:
         with transaction.atomic():
             totp = cls.objects.select_for_update().filter(user=user).first()
 
@@ -317,7 +319,7 @@ class Totp(models.Model):
 
             return cls.store_backup_codes(user, new_codes)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"TOTP for {self.user.get_username()}"
 
 
@@ -329,7 +331,7 @@ class BackupCode(models.Model):
     is_used = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    def clean(self):
+    def clean(self) -> None:
         max_codes = settings.MODEL.TOTP.MAX_BACKUP_CODES
 
         if self.totp_id is not None:
@@ -341,18 +343,18 @@ class BackupCode(models.Model):
 
         super().clean()
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.full_clean()
         super().save(*args, **kwargs)
 
     @staticmethod
-    def generate_backup_codes():
+    def generate_backup_codes() -> list[str]:
         return [
             secrets.token_urlsafe(12)
             for _ in range(int(settings.MODEL.TOTP.MAX_BACKUP_CODES))
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         status = "used" if self.is_used else "unused"
         return f"Backup code for {self.totp.user.get_username()} ({status})"
 
@@ -390,15 +392,15 @@ class SocialAccountLinked(models.Model):
             ),
         ]
 
-    def clean(self):
+    def clean(self) -> None:
         self.email_linked = self.email_linked.lower().strip()
         super().clean()
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.full_clean()
         super().save(*args, **kwargs)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.user.email} - {self.provider}"
 
 
@@ -428,25 +430,25 @@ class EmailOtp(models.Model):
         ]
 
     @property
-    def expires_at(self):
+    def expires_at(self) -> datetime:
         return self.created_at + timedelta(
             minutes=settings.MODEL.EMAIL_OTP.OTP_EXPIRATION_MINUTES
         )
 
     @property
-    def is_expired(self):
+    def is_expired(self) -> bool:
         return timezone.now() > self.expires_at
 
     @property
-    def is_max_attempts_reached(self):
+    def is_max_attempts_reached(self) -> bool:
         return self.attempts >= settings.MODEL.EMAIL_OTP.MAX_ATTEMPTS
 
     @property
-    def is_expired_or_used(self):
+    def is_expired_or_used(self) -> bool:
         return self.is_expired or self.is_used
 
     @classmethod
-    def generate_otp(cls, user, purpose):
+    def generate_otp(cls, user: AbstractBaseUser, purpose: str) -> str:
         with transaction.atomic():
             get_user_model().objects.select_for_update().get(pk=user.pk)
 
@@ -480,7 +482,9 @@ class EmailOtp(models.Model):
         return code
 
     @classmethod
-    def is_otp_valid(cls, code, user, purpose):
+    def is_otp_valid(
+        cls, code: str | int, user: AbstractBaseUser, purpose: str
+    ) -> bool:
         with transaction.atomic():
             otp = (
                 cls.objects.select_for_update()
@@ -502,7 +506,7 @@ class EmailOtp(models.Model):
 
         return True
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"OTP for {self.user.email} - Expires at {self.expires_at}"
 
 
@@ -526,9 +530,9 @@ class TwoFactorAuth(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
-    def is_totp_enabled(self):
+    def is_totp_enabled(self) -> bool:
         return BackupCode.objects.filter(totp__user=self.user).exists()
 
-    def __str__(self):
+    def __str__(self) -> str:
         status = "enabled" if self.is_enabled else "disabled"
         return f"Two-Factor Authentication for {self.user.email} ({status})"

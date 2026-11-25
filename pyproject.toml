@@ -93,8 +93,19 @@ dev = [
 social = [
     "google-auth>=2.63.1",
 ]
+typing = [
+    "django-stubs[compatible-mypy]>=6.1.2",
+    "djangorestframework-stubs[compatible-mypy]>=3.18.2",
+    "mypy>=2.4.1",
+]
+
+[tool.mypy]
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "dj_auth_rest_project.settings"
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "dj_auth_rest.settings"
+DJANGO_SETTINGS_MODULE = "dj_auth_rest_project.settings"
 python_files = ["test_*.py", "*_tests.py"]
 python_classes = ["Test*", "Post*"]
