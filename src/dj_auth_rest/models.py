@@ -32,6 +32,7 @@ class DjAuthRestUser(AbstractUser):
     )
 
     is_active = models.BooleanField(default=False, db_index=True)
+    is_email_verified = models.BooleanField(default=False, db_index=True)
     is_deleted = models.BooleanField(default=False, db_index=True)
     deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
@@ -96,7 +97,7 @@ class DjAuthRestUser(AbstractUser):
 
         self.is_deleted = False
         self.deleted_at = None
-        if not self.is_banned:
+        if not self.is_banned or self.is_account_verified:
             self.is_active = True
         self.save()
 
@@ -129,7 +130,10 @@ class Totp(models.Model):
     )
     secret_key = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
-    is_enabled = models.BooleanField(default=False)
+
+    @staticmethod
+    def generate_secret_key():
+        return secrets.token_urlsafe(32)
 
     def __str__(self) -> str:
         return f"TOTP for {self.user.get_username()}"
@@ -160,6 +164,13 @@ class BackupCode(models.Model):
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
+
+    @staticmethod
+    def generate_backup_codes():
+        return [
+            secrets.token_urlsafe(12)
+            for _ in range(int(settings.MODEL.TOTP.MAX_BACKUP_CODES))
+        ]
 
     def __str__(self) -> str:
         status = "used" if self.is_used else "unused"
@@ -334,7 +345,7 @@ class TwoFactorAuth(models.Model):
 
     @property
     def is_totp_enabled(self):
-        return self.user.totp.is_enabled if hasattr(self.user, "totp") else False
+        return bool(hasattr(self.user, "totp"))
 
     def __str__(self):
         status = "enabled" if self.is_enabled else "disabled"
