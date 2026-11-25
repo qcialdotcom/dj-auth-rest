@@ -232,9 +232,6 @@ AUTH_USER_MODEL = "dj_auth_rest.DjAuthRestUser"
 
 REST_FRAMEWORK = {
     "COERCE_DECIMAL_TO_STRING": False,
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.accounts.exceptions.user_not_found_exception_handler",
 }
@@ -384,7 +381,7 @@ else:
         )
 
 DJ_AUTH_REST = {
-    "SETTINGS" : {
+    "SETTINGS": {
         "ENCRYPTION_KEY": _encryption_key,
     }
 }
