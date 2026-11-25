@@ -63,9 +63,24 @@ class DjAuthRestUser(AbstractUser):
 
         if not self.username:
             self.username = None
+        else:
+            username_taken = (
+                type(self)
+                ._default_manager.filter(username__iexact=self.username)
+                .exclude(pk=self.pk)
+                .exists()
+            )
+            if username_taken:
+                raise ValidationError(
+                    {
+                        "username": "This username is already taken. Please choose a different one."
+                    }
+                )
 
     def save(self, *args, **kwargs):
-        if self.is_superuser and not (self.is_banned or self.is_deleted):
+        if self.is_banned or self.is_deleted:
+            self.is_active = False
+        elif self.is_superuser:
             self.is_active = True
 
         self.full_clean()
@@ -88,19 +103,22 @@ class DjAuthRestUser(AbstractUser):
 
     def restore(self):
         if not self.is_deleted or not self.deleted_at:
-            raise ValueError(
-                "Account is not marked as deleted or missing deletion timestamp."
+            raise ValidationError(
+                {
+                    "message": "This account is not marked as deleted, so there is nothing to restore."
+                }
             )
 
         if not self.is_eligible_for_recovery():
-            raise ValueError(
-                "Account cannot be recovered as the retention period has expired."
+            raise ValidationError(
+                {
+                    "message": "This account can no longer be recovered because the recovery period has ended."
+                }
             )
 
         self.is_deleted = False
         self.deleted_at = None
-        if not self.is_banned or self.is_account_verified:
-            self.is_active = True
+        self.is_active = not self.is_banned and self.is_email_verified
         self.save()
 
     def mark_as_deleted(self):
@@ -111,13 +129,17 @@ class DjAuthRestUser(AbstractUser):
 
     def hard_delete(self):
         if not self.is_deleted or not self.deleted_at:
-            raise ValueError(
-                "Account is not marked as deleted or missing deletion timestamp."
+            raise ValidationError(
+                {
+                    "message": "This account is not marked as deleted, so it cannot be permanently removed."
+                }
             )
 
         if self.is_eligible_for_recovery():
-            raise ValueError(
-                "Account cannot be permanently deleted until the retention period has expired."
+            raise ValidationError(
+                {
+                    "message": "This account cannot be permanently deleted yet because its recovery period is still active."
+                }
             )
 
         super().delete()
@@ -144,8 +166,10 @@ class Totp(models.Model):
 
             if existing:
                 if existing.backup_codes.exists():
-                    raise ValueError(
-                        "TOTP is already enabled. Disable the old one before creating a new one."
+                    raise ValidationError(
+                        {
+                            "message": "An authenticator app is already enabled on this account. Disable it before setting up a new one."
+                        }
                     )
 
                 existing.delete()
@@ -155,7 +179,11 @@ class Totp(models.Model):
             try:
                 cls.objects.create(user=user, secret_key=encrypt(secret))
             except IntegrityError:
-                raise ValueError("TOTP already exists for this user.")
+                raise ValidationError(
+                    {
+                        "message": "An authenticator app setup already exists for this account."
+                    }
+                )
 
             return pyotp.TOTP(secret).provisioning_uri(
                 name=user.get_username(),
@@ -166,20 +194,24 @@ class Totp(models.Model):
     def _get_user_totp_model_obj(cls, user):
         totp = cls.objects.filter(user=user).first()
         if not totp:
-            raise ValueError("User does not have an associated with TOTP")
+            raise ValidationError(
+                {"message": "No authenticator app is set up for this account."}
+            )
 
         return totp
 
     @classmethod
     def verify_totp_code(cls, user, input_code):
-        totp = cls._get_user_totp_model_obj(user)
+        totp = cls.objects.filter(user=user).first()
+        if not totp:
+            return False
 
         try:
             secret = decrypt(totp.secret_key)
         except ValueError:
             return False
 
-        return pyotp.TOTP(secret).verify(input_code, valid_window=1)
+        return pyotp.TOTP(secret).verify(str(input_code), valid_window=0)
 
     @classmethod
     def confirm_totp_setup(cls, user, input_code):
@@ -187,13 +219,25 @@ class Totp(models.Model):
             totp = cls.objects.select_for_update().filter(user=user).first()
 
             if not totp:
-                raise ValueError("User does not have an associated TOTP secret.")
+                raise ValidationError(
+                    {
+                        "message": "Authenticator setup has not been started for this account."
+                    }
+                )
 
             if BackupCode.objects.filter(totp=totp).exists():
-                raise ValueError("Backup codes already exist for this user.")
+                raise ValidationError(
+                    {
+                        "message": "Authenticator setup is already complete and backup codes have already been issued."
+                    }
+                )
 
             if not cls.verify_totp_code(user, input_code):
-                raise ValueError("Invalid TOTP code.")
+                raise ValidationError(
+                    {
+                        "message": "The code is incorrect or has expired. Please check your authenticator app and try again."
+                    }
+                )
 
             return cls.store_backup_codes(user, BackupCode.generate_backup_codes())
 
@@ -202,10 +246,18 @@ class Totp(models.Model):
         with transaction.atomic():
             totp = cls.objects.filter(user=user).first()
             if not totp:
-                raise ValueError("User does not have an associated TOTP secret.")
+                raise ValidationError(
+                    {
+                        "message": "No authenticator app is set up for this account, so there is nothing to disable."
+                    }
+                )
 
             BackupCode.objects.filter(totp=totp).delete()
             totp.delete()
+
+            TwoFactorAuth.objects.filter(
+                user=user, default_method=TwoFactorAuthType.TOTP
+            ).update(default_method=TwoFactorAuthType.EMAIL)
 
     @classmethod
     def store_backup_codes(cls, user, codes):
@@ -217,7 +269,7 @@ class Totp(models.Model):
             backup_codes = [
                 BackupCode(
                     totp=totp,
-                    code=encrypt(code),
+                    code=make_password(code),
                 )
                 for code in codes
             ]
@@ -228,8 +280,13 @@ class Totp(models.Model):
 
     @classmethod
     def verify_backup_code(cls, user, input_code):
+        if not isinstance(input_code, str):
+            return False
+
         with transaction.atomic():
-            totp = cls._get_user_totp_model_obj(user)
+            totp = cls.objects.filter(user=user).first()
+            if not totp:
+                return False
 
             backup_codes = BackupCode.objects.select_for_update().filter(
                 totp=totp,
@@ -237,12 +294,7 @@ class Totp(models.Model):
             )
 
             for code_obj in backup_codes:
-                try:
-                    decrypted_code = decrypt(code_obj.code)
-                except ValueError:
-                    continue
-
-                if secrets.compare_digest(decrypted_code, input_code):
+                if check_password(input_code, code_obj.code):
                     code_obj.is_used = True
                     code_obj.save(update_fields=["is_used"])
                     return True
@@ -255,7 +307,11 @@ class Totp(models.Model):
             totp = cls.objects.select_for_update().filter(user=user).first()
 
             if not totp:
-                raise ValueError("User does not have an associated TOTP secret.")
+                raise ValidationError(
+                    {
+                        "message": "No authenticator app is set up for this account, so backup codes cannot be regenerated."
+                    }
+                )
 
             new_codes = BackupCode.generate_backup_codes()
 
@@ -281,9 +337,7 @@ class BackupCode(models.Model):
                 pk=self.pk
             )
             if other_codes.count() >= max_codes:
-                raise ValidationError(
-                    f"A user cannot have more than {max_codes} backup codes."
-                )
+                raise ValidationError(f"You can have at most {max_codes} backup codes.")
 
         super().clean()
 
@@ -407,9 +461,11 @@ class EmailOtp(models.Model):
                 elapsed = (timezone.now() - latest_otp.created_at).total_seconds()
 
                 if elapsed < cooldown:
-                    raise ValueError(
-                        f"Cannot generate a new OTP yet. "
-                        f"Please wait {int(cooldown - elapsed)} seconds."
+                    raise ValidationError(
+                        {
+                            "message": f"A code was sent recently. "
+                            f"Please wait {int(cooldown - elapsed)} seconds before requesting a new one."
+                        }
                     )
 
             length = settings.MODEL.EMAIL_OTP.LENGTH
@@ -471,7 +527,7 @@ class TwoFactorAuth(models.Model):
 
     @property
     def is_totp_enabled(self):
-        return bool(hasattr(self.user, "totp"))
+        return BackupCode.objects.filter(totp__user=self.user).exists()
 
     def __str__(self):
         status = "enabled" if self.is_enabled else "disabled"
