@@ -385,3 +385,15 @@ DJ_AUTH_REST = {
         "ENCRYPTION_KEY": _encryption_key,
     }
 }
+
+# ====================================
+# Cache settings
+# ====================================
+
+# For rate limiting with Redis
+# CACHES = {
+#     "default": {
+#         "BACKEND": "django.core.cache.backends.redis.RedisCache",
+#         "LOCATION": os.getenv("DJANGO_REDIS_CACHE_URL", "redis://localhost:6379/1"),
+#     }
+# }
