@@ -178,8 +178,13 @@ class AccountRecoverySuccessEmail(BaseEmail):
 
 
 class AccountDeletionSuccessEmail(BaseEmail):
-    subject = "Your account has been deleted"
+    subject = "Your account has been marked for permanent deletion"
     template_key = "ACCOUNT_DELETION_SUCCESS"
+
+    def __init__(
+        self, user: AbstractBaseUser, recovery_duration: int, **context
+    ) -> None:
+        super().__init__(user, recovery_duration=recovery_duration, **context)
 
 
 # =================================================
@@ -191,7 +196,13 @@ class SocialAccountLinkedEmail(BaseEmail):
     subject = "A new social account has been linked to your account"
     template_key = "SOCIAL_ACCOUNT_LINKED"
 
+    def __init__(self, user: AbstractBaseUser, provider: str, **context) -> None:
+        super().__init__(user, provider=provider, **context)
+
 
 class SocialAccountUnlinkedEmail(BaseEmail):
     subject = "A social account has been unlinked from your account"
     template_key = "SOCIAL_ACCOUNT_UNLINKED"
+
+    def __init__(self, user: AbstractBaseUser, provider: str, **context) -> None:
+        super().__init__(user, provider=provider, **context)
