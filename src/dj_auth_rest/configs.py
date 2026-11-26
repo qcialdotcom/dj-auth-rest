@@ -1,5 +1,6 @@
 """
 dj_auth_rest.configs
+====================
 
 Configuration settings for the dj_auth_rest app.
 """
@@ -58,7 +59,28 @@ default_settings = {
             ),
         }
     ),
-    "SERIALIZERS": ObjDict({}),
+    "SERIALIZERS": ObjDict(
+        {
+            "EMPTY": "dj_auth_rest.serializers.EmptySerializer",
+            "REGISTER": "dj_auth_rest.serializers.RegisterSerializer",
+            "ACTIVATE_ACCOUNT": "dj_auth_rest.serializers.ActivateAccountSerializer",
+            "RESEND_ACTIVATION_OTP": "dj_auth_rest.serializers.ResendActivationOtpSerializer",
+            "LOGIN": "dj_auth_rest.serializers.LoginSerializer",
+            "CHOOSE_TWO_FACTOR_METHOD": "dj_auth_rest.serializers.ChooseTwoFactorMethodSerializer",
+            "VERIFY_TWO_FACTOR": "dj_auth_rest.serializers.VerifyTwoFactorSerializer",
+            "LOGOUT": "dj_auth_rest.serializers.LogoutSerializer",
+            "TOTP_CREATE_RESPONSE": "dj_auth_rest.serializers.TotpCreateResponseSerializer",
+            "BACKUP_CODE_LIST": "dj_auth_rest.serializers.BackupCodeListSerializer",
+            "TOTP_CONFIRM_REQUEST": "dj_auth_rest.serializers.TotpConfirmRequestSerializer",
+            "PASSWORD_RESET_REQUEST": "dj_auth_rest.serializers.PasswordResetRequestSerializer",
+            "PASSWORD_RESET_CONFIRM": "dj_auth_rest.serializers.PasswordResetConfirmSerializer",
+            "CHANGE_PASSWORD": "dj_auth_rest.serializers.ChangePasswordSerializer",
+            "CHANGE_EMAIL_REQUEST": "dj_auth_rest.serializers.ChangeEmailRequestSerializer",
+            "CHANGE_EMAIL_CONFIRM": "dj_auth_rest.serializers.ChangeEmailConfirmSerializer",
+            "ACCOUNT_DELETION_REQUEST": "dj_auth_rest.serializers.AccountDeletionRequestSerializer",
+            "USER_PROFILE": "dj_auth_rest.serializers.UserProfileSerializer",
+        }
+    ),
     "SETTINGS": ObjDict(
         {
             "ENCRYPTION_KEY": None,
