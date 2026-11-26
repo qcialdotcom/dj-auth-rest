@@ -84,6 +84,8 @@ default_settings = {
     "SETTINGS": ObjDict(
         {
             "ENCRYPTION_KEY": None,
+            "TOKEN_MAX_AGE_MINUTES": 10,
+            "TOKEN_SALT": "dj-auth-rest",
         }
     ),
 }
