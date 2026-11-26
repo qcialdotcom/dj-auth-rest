@@ -5,6 +5,9 @@ dj_auth_rest.configs
 Configuration settings for the dj_auth_rest app.
 """
 
+import copy
+from typing import Any
+
 from django.conf import settings as django_settings
 from django.test.signals import setting_changed
 from django.utils.functional import LazyObject
@@ -14,24 +17,49 @@ DJ_AUTH_REST_SETTINGS_NAMESPACE = "DJ_AUTH_REST"
 
 
 class ObjDict(dict):
-    def __getattribute__(self, item):
+    """Dict with attribute access. Nested dicts are converted on access."""
+
+    def __getattr__(self, item: str) -> Any:
         try:
             val = self[item]
-
-            if isinstance(val, str) and "." in val:
-                val = import_string(val)
-            elif isinstance(val, (list, tuple)):
-                val = [import_string(v) if isinstance(v, str) else v for v in val]
-
-            self[item] = val
-
         except KeyError:
-            val = super().__getattribute__(item)
+            raise AttributeError(item) from None
+
+        if isinstance(val, dict) and not isinstance(val, ObjDict):
+            val = self[item] = ObjDict(val)
 
         return val
 
 
-default_settings = {
+class ImportDict(ObjDict):
+    """ObjDict that imports dotted-path strings on access."""
+
+    def __getattr__(self, item: str) -> Any:
+        val = super().__getattr__(item)
+
+        if isinstance(val, str):
+            val = self[item] = import_string(val)
+
+        return val
+
+
+default_settings: dict[str, ObjDict] = {
+    "EMAIL_TEMPLATES": ObjDict(
+        {
+            "ACCOUNT_ACTIVATION_OTP": "dj_auth_rest/email/account_activation_otp",
+            "ACCOUNT_ACTIVATION_SUCCESS": "dj_auth_rest/email/account_activation_success",
+            "PASSWORD_RESET_OTP": "dj_auth_rest/email/password_reset_otp",
+            "PASSWORD_RESET_SUCCESS": "dj_auth_rest/email/password_reset_success",
+            "TWO_FACTOR_OTP": "dj_auth_rest/email/two_factor_otp",
+            "LOGIN_NOTIFICATION": "dj_auth_rest/email/login_notification",
+            "EMAIL_CHANGE_OTP": "dj_auth_rest/email/email_change_otp",
+            "EMAIL_CHANGE_SUCCESS": "dj_auth_rest/email/email_change_success",
+            "ACCOUNT_DELETION_SUCCESS": "dj_auth_rest/email/account_deletion_success",
+            "ACCOUNT_RECOVERY_OTP": "dj_auth_rest/email/account_recovery_otp",
+            "ACCOUNT_RECOVERY_SUCCESS": "dj_auth_rest/email/account_recovery_success",
+            "PASSWORD_CHANGED": "dj_auth_rest/email/password_changed",
+        }
+    ),
     "MODEL": ObjDict(
         {
             "USER": ObjDict(
@@ -59,7 +87,7 @@ default_settings = {
             ),
         }
     ),
-    "SERIALIZERS": ObjDict(
+    "SERIALIZERS": ImportDict(
         {
             "EMPTY": "dj_auth_rest.serializers.EmptySerializer",
             "REGISTER": "dj_auth_rest.serializers.RegisterSerializer",
@@ -86,49 +114,71 @@ default_settings = {
             "ENCRYPTION_KEY": None,
             "TOKEN_MAX_AGE_MINUTES": 10,
             "TOKEN_SALT": "dj-auth-rest",
+            "SITE_NAME": "DJ Auth Rest",
         }
     ),
 }
 
 
-class Settings:
-    def __init__(self, default_settings, explicit_overriden_settings=None):
-        if explicit_overriden_settings is None:
-            explicit_overriden_settings = {}
+def deep_merge(base: dict, override: dict) -> ObjDict:
+    """Recursively merge override into a copy of base, keeping base's dict type."""
+    merged = type(base)(base) if isinstance(base, ObjDict) else ObjDict(base)
 
+    for key, value in override.items():
+        current = merged.get(key)
+
+        if isinstance(value, dict) and isinstance(current, dict):
+            merged[key] = deep_merge(current, value)
+        elif isinstance(value, dict):
+            merged[key] = ObjDict(value)
+        else:
+            merged[key] = value
+
+    return merged
+
+
+class Settings:
+    def __init__(
+        self,
+        default_settings: dict[str, ObjDict],
+        explicit_overriden_settings: dict | None = None,
+    ) -> None:
         overriden_settings = (
             getattr(django_settings, DJ_AUTH_REST_SETTINGS_NAMESPACE, {})
             or explicit_overriden_settings
+            or {}
         )
 
-        self._load_default_settings()
+        self._load_default_settings(default_settings)
         self._override_settings(overriden_settings)
 
-    def _load_default_settings(self):
-        for setting_name, setting_value in default_settings.items():
+    def _load_default_settings(self, default_settings: dict[str, ObjDict]) -> None:
+        for setting_name, setting_value in copy.deepcopy(default_settings).items():
             if setting_name.isupper():
                 setattr(self, setting_name, setting_value)
 
-    def _override_settings(self, overriden_settings: dict):
+    def _override_settings(self, overriden_settings: dict) -> None:
         for setting_name, setting_value in overriden_settings.items():
-            value = setting_value
-
             if isinstance(setting_value, dict):
-                value = ObjDict(getattr(self, setting_name, {}))
-                value.update(ObjDict(setting_value))
+                base = getattr(self, setting_name, None)
+                setting_value = (
+                    deep_merge(base, setting_value)
+                    if isinstance(base, dict)
+                    else ObjDict(setting_value)
+                )
 
-            setattr(self, setting_name, value)
+            setattr(self, setting_name, setting_value)
 
 
 class LazySettings(LazyObject):
-    def _setup(self, explicit_overriden_settings=None):
+    def _setup(self, explicit_overriden_settings: dict | None = None) -> None:
         self._wrapped = Settings(default_settings, explicit_overriden_settings)
 
 
 settings = LazySettings()
 
 
-def reload_dj_auth_rest_settings(*args, **kwargs):
+def reload_dj_auth_rest_settings(*args, **kwargs) -> None:
     setting, value = kwargs["setting"], kwargs["value"]
 
     if setting == DJ_AUTH_REST_SETTINGS_NAMESPACE:
