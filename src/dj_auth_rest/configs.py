@@ -49,31 +49,25 @@ default_settings: dict[str, ObjDict] = {
             # Account registration
             "ACCOUNT_ACTIVATION_OTP": "dj_auth_rest/email/account_activation_otp",
             "ACCOUNT_ACTIVATION_SUCCESS": "dj_auth_rest/email/account_activation_success",
-
             # Authentication
             "TWO_FACTOR_OTP": "dj_auth_rest/email/two_factor_otp",
             "LOGIN_NOTIFICATION": "dj_auth_rest/email/login_notification",
-
             # Two-factor authentication management
             "TWO_FACTOR_ENABLED": "dj_auth_rest/email/two_factor_enabled",
             "TWO_FACTOR_DISABLED": "dj_auth_rest/email/two_factor_disabled",
             "TOTP_ENABLED": "dj_auth_rest/email/totp_enabled",
             "TOTP_DISABLED": "dj_auth_rest/email/totp_disabled",
-
             # Password management
             "PASSWORD_RESET_OTP": "dj_auth_rest/email/password_reset_otp",
             "PASSWORD_RESET_SUCCESS": "dj_auth_rest/email/password_reset_success",
             "PASSWORD_CHANGED": "dj_auth_rest/email/password_changed",
-
             # Email management
             "EMAIL_CHANGE_OTP": "dj_auth_rest/email/email_change_otp",
             "EMAIL_CHANGE_SUCCESS": "dj_auth_rest/email/email_change_success",
-
             # Account deletion and recovery
             "ACCOUNT_RECOVERY_OTP": "dj_auth_rest/email/account_recovery_otp",
             "ACCOUNT_RECOVERY_SUCCESS": "dj_auth_rest/email/account_recovery_success",
             "ACCOUNT_DELETION_SUCCESS": "dj_auth_rest/email/account_deletion_success",
-
             # Social account management
             "SOCIAL_ACCOUNT_LINKED": "dj_auth_rest/email/social_account_linked",
             "SOCIAL_ACCOUNT_UNLINKED": "dj_auth_rest/email/social_account_unlinked",
@@ -108,23 +102,35 @@ default_settings: dict[str, ObjDict] = {
     ),
     "SERIALIZERS": ImportDict(
         {
+            # Common
             "EMPTY": "dj_auth_rest.serializers.EmptySerializer",
+            # Account registration
             "REGISTER": "dj_auth_rest.serializers.RegisterSerializer",
             "ACTIVATE_ACCOUNT": "dj_auth_rest.serializers.ActivateAccountSerializer",
             "RESEND_ACTIVATION_OTP": "dj_auth_rest.serializers.ResendActivationOtpSerializer",
+            # Authentication
             "LOGIN": "dj_auth_rest.serializers.LoginSerializer",
             "CHOOSE_TWO_FACTOR_METHOD": "dj_auth_rest.serializers.ChooseTwoFactorMethodSerializer",
             "VERIFY_TWO_FACTOR": "dj_auth_rest.serializers.VerifyTwoFactorSerializer",
             "LOGOUT": "dj_auth_rest.serializers.LogoutSerializer",
+            # Two-factor authentication management
+            "ENABLE_TWO_FACTOR": "dj_auth_rest.serializers.EnableTwoFactorSerializer",
             "TOTP_CREATE_RESPONSE": "dj_auth_rest.serializers.TotpCreateResponseSerializer",
             "BACKUP_CODE_LIST": "dj_auth_rest.serializers.BackupCodeListSerializer",
             "TOTP_CONFIRM_REQUEST": "dj_auth_rest.serializers.TotpConfirmRequestSerializer",
+            # Password management
             "PASSWORD_RESET_REQUEST": "dj_auth_rest.serializers.PasswordResetRequestSerializer",
             "PASSWORD_RESET_CONFIRM": "dj_auth_rest.serializers.PasswordResetConfirmSerializer",
             "CHANGE_PASSWORD": "dj_auth_rest.serializers.ChangePasswordSerializer",
-            "CHANGE_EMAIL_REQUEST": "dj_auth_rest.serializers.ChangeEmailRequestSerializer",
-            "CHANGE_EMAIL_CONFIRM": "dj_auth_rest.serializers.ChangeEmailConfirmSerializer",
+            # Email management
+            "START_EMAIL_CHANGE": "dj_auth_rest.serializers.StartEmailChangeSerializer",
+            "REQUEST_NEW_EMAIL": "dj_auth_rest.serializers.RequestNewEmailSerializer",
+            "CONFIRM_NEW_EMAIL": "dj_auth_rest.serializers.ConfirmNewEmailSerializer",
+            # Account deletion and recovery
+            "ACCOUNT_RECOVER_REQUEST": "dj_auth_rest.serializers.AccountRecoverRequestSerializer",
+            "ACCOUNT_RECOVER_CONFIRM": "dj_auth_rest.serializers.AccountRecoverConfirmSerializer",
             "ACCOUNT_DELETION_REQUEST": "dj_auth_rest.serializers.AccountDeletionRequestSerializer",
+            # User profile
             "USER_PROFILE": "dj_auth_rest.serializers.UserProfileSerializer",
         }
     ),
