@@ -72,6 +72,11 @@ class OtpEmail(BaseEmail):
         }
 
 
+# =================================================
+# Register
+# =================================================
+
+
 class AccountActivationOtpEmail(OtpEmail):
     subject = "Verify your email address"
     template_key = "ACCOUNT_ACTIVATION_OTP"
@@ -82,14 +87,9 @@ class AccountActivationSuccessEmail(BaseEmail):
     template_key = "ACCOUNT_ACTIVATION_SUCCESS"
 
 
-class PasswordResetOtpEmail(OtpEmail):
-    subject = "Your password reset code"
-    template_key = "PASSWORD_RESET_OTP"
-
-
-class PasswordResetSuccessEmail(BaseEmail):
-    subject = "Your password has been reset"
-    template_key = "PASSWORD_RESET_SUCCESS"
+# =================================================
+# Authentication
+# =================================================
 
 
 class TwoFactorOtpEmail(OtpEmail):
@@ -102,6 +102,56 @@ class LoginNotificationEmail(BaseEmail):
     template_key = "LOGIN_NOTIFICATION"
 
 
+# =================================================
+# Two-Factor Authentication Management
+# =================================================
+
+
+class TwoFactorEnabledEmail(BaseEmail):
+    subject = "Two-factor authentication enabled"
+    template_key = "TWO_FACTOR_ENABLED"
+
+
+class TwoFactorDisabledEmail(BaseEmail):
+    subject = "Two-factor authentication disabled"
+    template_key = "TWO_FACTOR_DISABLED"
+
+
+class TotpEnabledEmail(BaseEmail):
+    subject = "Authenticator app enabled"
+    template_key = "TOTP_ENABLED"
+
+
+class TotpDisabledEmail(BaseEmail):
+    subject = "Authenticator app disabled"
+    template_key = "TOTP_DISABLED"
+
+
+# =================================================
+# Password Management
+# =================================================
+
+
+class PasswordResetOtpEmail(OtpEmail):
+    subject = "Your password reset code"
+    template_key = "PASSWORD_RESET_OTP"
+
+
+class PasswordResetSuccessEmail(BaseEmail):
+    subject = "Your password has been reset"
+    template_key = "PASSWORD_RESET_SUCCESS"
+
+
+class PasswordChangedEmail(BaseEmail):
+    subject = "Your password was changed"
+    template_key = "PASSWORD_CHANGED"
+
+
+# =================================================
+# Email Management
+# =================================================
+
+
 class EmailChangeOtpEmail(OtpEmail):
     subject = "Confirm your email change"
     template_key = "EMAIL_CHANGE_OTP"
@@ -112,9 +162,9 @@ class EmailChangeSuccessEmail(BaseEmail):
     template_key = "EMAIL_CHANGE_SUCCESS"
 
 
-class AccountDeletionSuccessEmail(BaseEmail):
-    subject = "Your account has been deleted"
-    template_key = "ACCOUNT_DELETION_SUCCESS"
+# =================================================
+# Account Recovery and Deletion
+# =================================================
 
 
 class AccountRecoveryOtpEmail(OtpEmail):
@@ -127,6 +177,21 @@ class AccountRecoverySuccessEmail(BaseEmail):
     template_key = "ACCOUNT_RECOVERY_SUCCESS"
 
 
-class PasswordChangedEmail(BaseEmail):
-    subject = "Your password was changed"
-    template_key = "PASSWORD_CHANGED"
+class AccountDeletionSuccessEmail(BaseEmail):
+    subject = "Your account has been deleted"
+    template_key = "ACCOUNT_DELETION_SUCCESS"
+
+
+# =================================================
+# Social Account Management
+# =================================================
+
+
+class SocialAccountLinkedEmail(BaseEmail):
+    subject = "A new social account has been linked to your account"
+    template_key = "SOCIAL_ACCOUNT_LINKED"
+
+
+class SocialAccountUnlinkedEmail(BaseEmail):
+    subject = "A social account has been unlinked from your account"
+    template_key = "SOCIAL_ACCOUNT_UNLINKED"

@@ -46,18 +46,37 @@ class ImportDict(ObjDict):
 default_settings: dict[str, ObjDict] = {
     "EMAIL_TEMPLATES": ObjDict(
         {
+            # Account registration
             "ACCOUNT_ACTIVATION_OTP": "dj_auth_rest/email/account_activation_otp",
             "ACCOUNT_ACTIVATION_SUCCESS": "dj_auth_rest/email/account_activation_success",
-            "PASSWORD_RESET_OTP": "dj_auth_rest/email/password_reset_otp",
-            "PASSWORD_RESET_SUCCESS": "dj_auth_rest/email/password_reset_success",
+
+            # Authentication
             "TWO_FACTOR_OTP": "dj_auth_rest/email/two_factor_otp",
             "LOGIN_NOTIFICATION": "dj_auth_rest/email/login_notification",
+
+            # Two-factor authentication management
+            "TWO_FACTOR_ENABLED": "dj_auth_rest/email/two_factor_enabled",
+            "TWO_FACTOR_DISABLED": "dj_auth_rest/email/two_factor_disabled",
+            "TOTP_ENABLED": "dj_auth_rest/email/totp_enabled",
+            "TOTP_DISABLED": "dj_auth_rest/email/totp_disabled",
+
+            # Password management
+            "PASSWORD_RESET_OTP": "dj_auth_rest/email/password_reset_otp",
+            "PASSWORD_RESET_SUCCESS": "dj_auth_rest/email/password_reset_success",
+            "PASSWORD_CHANGED": "dj_auth_rest/email/password_changed",
+
+            # Email management
             "EMAIL_CHANGE_OTP": "dj_auth_rest/email/email_change_otp",
             "EMAIL_CHANGE_SUCCESS": "dj_auth_rest/email/email_change_success",
-            "ACCOUNT_DELETION_SUCCESS": "dj_auth_rest/email/account_deletion_success",
+
+            # Account deletion and recovery
             "ACCOUNT_RECOVERY_OTP": "dj_auth_rest/email/account_recovery_otp",
             "ACCOUNT_RECOVERY_SUCCESS": "dj_auth_rest/email/account_recovery_success",
-            "PASSWORD_CHANGED": "dj_auth_rest/email/password_changed",
+            "ACCOUNT_DELETION_SUCCESS": "dj_auth_rest/email/account_deletion_success",
+
+            # Social account management
+            "SOCIAL_ACCOUNT_LINKED": "dj_auth_rest/email/social_account_linked",
+            "SOCIAL_ACCOUNT_UNLINKED": "dj_auth_rest/email/social_account_unlinked",
         }
     ),
     "MODEL": ObjDict(

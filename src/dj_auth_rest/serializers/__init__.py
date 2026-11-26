@@ -219,8 +219,12 @@ class LogoutSerializer(serializers.Serializer):
 
 
 # =========================================
-# ToTP Management
+# Two-Factor Authentication Management
 # =========================================
+
+
+class EnableTwoFactorSerializer(serializers.Serializer):
+    password = _password_field(min_length=None)
 
 
 class TotpCreateResponseSerializer(serializers.Serializer):
@@ -296,8 +300,18 @@ class ChangeEmailConfirmSerializer(serializers.Serializer):
 
 
 # =======================================
-# Account Deletion
+# Account Recovery and Deletion
 # =======================================
+
+
+class AccountRecoverRequestSerializer(serializers.Serializer):
+    email = _email_field()
+    challenge_token = serializers.CharField(read_only=True)
+
+
+class AccountRecoverConfirmSerializer(serializers.Serializer):
+    challenge_token = _challenge_token_field()
+    otp = _otp_field()
 
 
 class AccountDeletionRequestSerializer(serializers.Serializer):
