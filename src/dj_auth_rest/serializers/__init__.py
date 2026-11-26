@@ -290,12 +290,16 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
 # ========================================
 
 
-class ChangeEmailRequestSerializer(serializers.Serializer):
+class StartEmailChangeSerializer(serializers.Serializer):
+    password = _password_field(min_length=None)
+
+
+class RequestNewEmailSerializer(serializers.Serializer):
+    old_email_otp = _otp_field()
     new_email = _email_field()
 
 
-class ChangeEmailConfirmSerializer(serializers.Serializer):
-    old_email_otp = _otp_field()
+class ConfirmNewEmailSerializer(serializers.Serializer):
     new_email_otp = _otp_field()
 
 
