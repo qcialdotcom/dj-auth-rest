@@ -1,0 +1,136 @@
+"""
+dj_auth_rest._seed_data
+=======================
+
+Private module for seeding dummy data for development and testing.
+"""
+
+import pyotp
+from django.contrib.auth.hashers import make_password
+from django.utils import timezone
+
+from .models import (
+    BackupCode,
+    DjAuthRestUser,
+    EmailOtp,
+    Purpose,
+    SocialAccountLinked,
+    SocialAccountProvider,
+    Totp,
+    TwoFactorAuth,
+    TwoFactorAuthType,
+)
+from .utils.encryption import encrypt
+
+DUMMY_DOMAIN = "example.com"
+ADMIN_EMAIL = f"admin@{DUMMY_DOMAIN}"
+DEFAULT_PASSWORD = "Password123!"
+DUMMY_OTP_CODE = "123456"
+
+FIRST_NAMES = ["Alice", "Bob", "Carol", "David", "Eva", "Frank", "Grace", "Hassan"]
+LAST_NAMES = ["Smith", "Khan", "Patel", "Brown", "Lee", "Garcia", "Ali", "Kumar"]
+
+
+def create_admin_user() -> DjAuthRestUser | None:
+    if DjAuthRestUser.objects.filter(email=ADMIN_EMAIL).exists():
+        return None
+
+    admin_user = DjAuthRestUser(
+        email=ADMIN_EMAIL,
+        username="admin",
+        first_name="Admin",
+        last_name="User",
+        is_staff=True,
+        is_superuser=True,
+        is_email_verified=True,
+    )
+    admin_user.set_password(DEFAULT_PASSWORD)
+    admin_user.save()
+    return admin_user
+
+
+def seed_dummy_data(count: int) -> int:
+    created = 0
+
+    for index in range(count):
+        email = f"user{index}@{DUMMY_DOMAIN}"
+        if DjAuthRestUser.objects.filter(email=email).exists():
+            continue
+
+        user = _create_user(index)
+        _create_auth_data(user, index)
+        created += 1
+
+    return created
+
+
+def flush_dummy_data() -> int:
+    dummy_users = DjAuthRestUser.objects.filter(
+        email__endswith=f"@{DUMMY_DOMAIN}",
+        is_superuser=False,
+    )
+    count = dummy_users.count()
+    dummy_users.delete()
+    return count
+
+
+def _create_user(index: int) -> DjAuthRestUser:
+    is_email_verified = index % 4 != 1
+    is_banned = index % 7 == 6
+    is_deleted = index % 9 == 8
+
+    user = DjAuthRestUser(
+        email=f"user{index}@{DUMMY_DOMAIN}",
+        username=f"user{index}",
+        first_name=FIRST_NAMES[index % len(FIRST_NAMES)],
+        last_name=LAST_NAMES[index % len(LAST_NAMES)],
+        is_email_verified=is_email_verified,
+        is_banned=is_banned,
+        is_deleted=is_deleted,
+        deleted_at=timezone.now() if is_deleted else None,
+        is_active=is_email_verified and not is_banned and not is_deleted,
+    )
+    user.set_password(DEFAULT_PASSWORD)
+    user.save()
+    return user
+
+
+def _create_auth_data(user: DjAuthRestUser, index: int) -> None:
+    if index % 4 == 0:
+        SocialAccountLinked.objects.create(
+            user=user,
+            provider=SocialAccountProvider.GOOGLE,
+            provider_user_id=f"google-{index}",
+            email_linked=user.email,
+        )
+
+    if index % 5 == 0:
+        SocialAccountLinked.objects.create(
+            user=user,
+            provider=SocialAccountProvider.GITHUB,
+            provider_user_id=f"github-{index}",
+            email_linked=user.email,
+        )
+
+    if not user.is_email_verified:
+        EmailOtp.objects.create(
+            user=user,
+            purpose=Purpose.EMAIL_VERIFICATION,
+            code=make_password(DUMMY_OTP_CODE),
+        )
+
+    has_totp = user.is_email_verified and index % 3 == 0
+    if has_totp:
+        _create_totp(user)
+
+    TwoFactorAuth.objects.create(
+        user=user,
+        is_enabled=has_totp,
+        default_method=TwoFactorAuthType.TOTP if has_totp else TwoFactorAuthType.EMAIL,
+    )
+
+
+def _create_totp(user: DjAuthRestUser) -> None:
+    secret = pyotp.random_base32()
+    Totp.objects.create(user=user, secret_key=encrypt(secret))
+    Totp.store_backup_codes(user, BackupCode.generate_backup_codes())
