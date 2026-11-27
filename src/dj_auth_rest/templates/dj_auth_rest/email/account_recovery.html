@@ -1,0 +1,43 @@
+{% load i18n %}
+
+{% block subject %}
+
+{% blocktrans %}Account recovery on {{ site_name }}{% endblocktrans %}
+
+{% endblock subject %}
+
+
+
+{% block text_body %}
+
+{% trans "Hello" %} {% firstof user.first_name user.username user.email %},
+
+{% blocktrans %}You're receiving this email because you requested to recover your deleted account on {{ site_name }}.{% endblocktrans %}
+
+{% trans "Please go to the following page to recover your account:" %}
+{{ url }}
+
+{% blocktrans %}If you didn't request this email, you can ignore it; your account will not be recovered.{% endblocktrans %}
+
+{% include "dj_auth_rest/email/partials/footer_text.txt" %}
+
+{% endblock text_body %}
+
+
+
+{% block html_body %}
+
+{% include "dj_auth_rest/email/partials/header_html.html" %}
+
+<p>{% trans "Hello" %} {% firstof user.first_name user.username user.email %},</p>
+
+<p>{% blocktrans %}You're receiving this email because you requested to recover your deleted account on {{ site_name }}.{% endblocktrans %}</p>
+
+<p>{% trans "Please go to the following page to recover your account:" %}</p>
+<p><a href="{{ url }}">{{ url }}</a></p>
+
+<p>{% blocktrans %}If you didn't request this email, you can ignore it; your account will not be recovered.{% endblocktrans %}</p>
+
+{% include "dj_auth_rest/email/partials/footer_html.html" %}
+
+{% endblock html_body %}

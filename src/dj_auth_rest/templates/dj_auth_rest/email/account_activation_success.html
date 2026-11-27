@@ -1,0 +1,33 @@
+{% load i18n %}
+
+{% block subject %}
+
+{% blocktrans %}Your account on {{ site_name }} is activated{% endblocktrans %}
+
+{% endblock subject %}
+
+
+
+{% block text_body %}
+
+{% trans "Hello" %} {% firstof user.first_name user.username user.email %},
+
+{% blocktrans %}Your account on {{ site_name }} has been activated successfully.{% endblocktrans %}
+
+{% include "dj_auth_rest/email/partials/footer_text.txt" %}
+
+{% endblock text_body %}
+
+
+
+{% block html_body %}
+
+{% include "dj_auth_rest/email/partials/header_html.html" %}
+
+<p>{% trans "Hello" %} {% firstof user.first_name user.username user.email %},</p>
+
+<p>{% blocktrans %}Your account on {{ site_name }} has been activated successfully.{% endblocktrans %}</p>
+
+{% include "dj_auth_rest/email/partials/footer_html.html" %}
+
+{% endblock html_body %}

@@ -1,0 +1,8 @@
+{% load i18n %}
+
+{% if paths.logo_url %}
+<p>
+  <img src="{{ paths.logo_url }}" alt="{% blocktrans %}{{ site_name }} logo{% endblocktrans %}">
+  {% blocktrans %}{{ site_name }}{% endblocktrans %}
+</p>
+{% endif %}

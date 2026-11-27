@@ -1,0 +1,25 @@
+{% load i18n %}
+
+<p>{% trans "Thanks for using our site!" %}</p>
+
+<p>{% blocktrans %}The {{ site_name }} team{% endblocktrans %}</p>
+
+{% if paths.support or paths.privacy_policy or paths.terms_of_service %}
+
+<p>
+  {% if paths.support %}
+  <a href="{{ protocol }}://{{ domain }}/{{ paths.support }}">{% trans "Support" %}</a>
+  {% endif %}
+  
+  {% if paths.privacy_policy %}
+  {% if paths.support %} | {% endif %}
+  <a href="{{ protocol }}://{{ domain }}/{{ paths.privacy_policy }}">{% trans "Privacy Policy" %}</a>
+  {% endif %}
+
+  {% if paths.terms_of_service %}
+  {% if paths.support or paths.privacy_policy %} | {% endif %}
+  <a href="{{ protocol }}://{{ domain }}/{{ paths.terms_of_service }}">{% trans "Terms of Service" %}</a>
+  {% endif %}
+</p>
+
+{% endif %}

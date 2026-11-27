@@ -1,0 +1,48 @@
+{% load i18n %}
+
+{% block subject %}
+
+{% blocktrans %}Your login verification code for {{ site_name }}{% endblocktrans %}
+
+{% endblock subject %}
+
+
+
+{% block text_body %}
+
+{% trans "Hello" %} {% firstof user.first_name user.username user.email %},
+
+{% blocktrans %}Your {{ site_name }} verification code is: {{ otp }}{% endblocktrans %}
+
+{% blocktrans %}This code expires in {{ otp_expiry_minutes }} minutes. If you did not try to log in, you must change your password{% endblocktrans %}
+
+{% if paths.reset_password %}
+{% trans "Reset your password:" %} {{ protocol }}://{{ domain }}/{{ paths.reset_password }}
+{% endif %}
+
+{% include "dj_auth_rest/email/partials/footer_text.txt" %}
+
+{% endblock text_body %}
+
+
+
+{% block html_body %}
+
+{% include "dj_auth_rest/email/partials/header_html.html" %}
+
+<p>{% trans "Hello" %} {% firstof user.first_name user.username user.email %},</p>
+
+<p>{% blocktrans %}Your {{ site_name }} verification code is: {{ otp }}{% endblocktrans %}</p>
+
+<p>{% blocktrans %}This code expires in {{ otp_expiry_minutes }} minutes. If you did not try to log in, you must change your password.{% endblocktrans %}</p>
+
+{% if paths.reset_password %}
+<p>
+  {% trans "Reset your password:" %}
+  <a href="{{ protocol }}://{{ domain }}/{{ paths.reset_password }}">{{ protocol }}://{{ domain }}/{{ paths.reset_password }}</a>
+</p>
+{% endif %}
+
+{% include "dj_auth_rest/email/partials/footer_html.html" %}
+
+{% endblock html_body %}

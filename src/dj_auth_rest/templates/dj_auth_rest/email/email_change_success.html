@@ -1,0 +1,37 @@
+{% load i18n %}
+
+{% block subject %}
+
+{% blocktrans %}Your email on {{ site_name }} has been changed{% endblocktrans %}
+
+{% endblock subject %}
+
+
+
+{% block text_body %}
+
+{% trans "Hello" %} {% firstof user.first_name user.username user.email %},
+
+{% blocktrans %}The email address on your {{ site_name }} account has been changed successfully.{% endblocktrans %}
+
+{% trans "If you did not make this change, please contact support immediately." %}
+
+{% include "dj_auth_rest/email/partials/footer_text.txt" %}
+
+{% endblock text_body %}
+
+
+
+{% block html_body %}
+
+{% include "dj_auth_rest/email/partials/header_html.html" %}
+
+<p>{% trans "Hello" %} {% firstof user.first_name user.username user.email %},</p>
+
+<p>{% blocktrans %}The email address on your {{ site_name }} account has been changed successfully.{% endblocktrans %}</p>
+
+<p>{% trans "If you did not make this change, please contact support immediately." %}</p>
+
+{% include "dj_auth_rest/email/partials/footer_html.html" %}
+
+{% endblock html_body %}

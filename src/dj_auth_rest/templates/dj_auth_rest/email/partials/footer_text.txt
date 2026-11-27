@@ -1,0 +1,17 @@
+{% load i18n %}
+
+{% trans "Thanks for using our site!" %}
+
+{% blocktrans %}The {{ site_name }} team{% endblocktrans %}
+
+{% if paths.support %}
+{% trans "Support" %}: {{ protocol }}://{{ domain }}/{{ paths.support }}
+{% endif %}
+
+{% if paths.privacy_policy %}
+{% trans "Privacy Policy" %}: {{ protocol }}://{{ domain }}/{{ paths.privacy_policy }}
+{% endif %}
+
+{% if paths.terms_of_service %}
+{% trans "Terms of Service" %}: {{ protocol }}://{{ domain }}/{{ paths.terms_of_service }}
+{% endif %}
