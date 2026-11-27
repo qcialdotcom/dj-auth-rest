@@ -134,6 +134,12 @@ default_settings: dict[str, ObjDict] = {
             "USER_PROFILE": "dj_auth_rest.serializers.UserProfileSerializer",
         }
     ),
+    "THROTTLE_RATES": ObjDict(
+        {
+            "REGISTRATION": "10/hour",
+            "USER_PROFILE": "60/min",
+        }
+    ),
     "SETTINGS": ObjDict(
         {
             "ENCRYPTION_KEY": None,
