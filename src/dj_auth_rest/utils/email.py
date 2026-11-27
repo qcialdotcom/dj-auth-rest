@@ -9,19 +9,28 @@ from django.conf import settings as django_settings
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.mail import EmailMultiAlternatives
 from django.template import Context
-from django.template.loader import get_template, render_to_string
+from django.template.loader import get_template
+from django.template.loader_tags import BlockNode
 from premailer import transform
 
 from ..configs import settings
 
 
-def render_text(template_name: str, context: dict) -> str:
+def render_block(
+    template_name: str, block_name: str, context: dict, autoescape: bool = True
+) -> str:
     template = get_template(template_name).template
-    return template.render(Context(context, autoescape=False)).strip()
+    ctx = Context(context, autoescape=autoescape)
+
+    with ctx.render_context.push_state(template), ctx.bind_template(template):
+        for node in template.nodelist.get_nodes_by_type(BlockNode):
+            if node.name == block_name:
+                return node.render(ctx).strip()
+
+    raise ValueError(f"Block '{block_name}' not found in '{template_name}'")
 
 
 class BaseEmail:
-    subject: str
     template_key: str
 
     def __init__(self, user: AbstractBaseUser, **context) -> None:
@@ -40,16 +49,17 @@ class BaseEmail:
 
     def build(self, to: str | None = None) -> EmailMultiAlternatives:
         context = self.get_context_data()
-        template_base = getattr(settings.EMAIL_TEMPLATES, self.template_key)
+        template_name = f"{getattr(settings.EMAIL_TEMPLATES, self.template_key)}.html"
 
-        text_body = render_text(f"{template_base}.txt", context)
+        subject = render_block(template_name, "subject", context, autoescape=False)
+        text_body = render_block(template_name, "text_body", context, autoescape=False)
         html_body = transform(
-            render_to_string(f"{template_base}.html", context),
+            render_block(template_name, "html_body", context),
             allow_network=False,
         )
 
         message = EmailMultiAlternatives(
-            subject=self.subject,
+            subject=subject,
             body=text_body,
             from_email=django_settings.DEFAULT_FROM_EMAIL,
             to=[to or self.get_recipient()],
@@ -78,12 +88,10 @@ class OtpEmail(BaseEmail):
 
 
 class AccountActivationOtpEmail(OtpEmail):
-    subject = "Verify your email address"
     template_key = "ACCOUNT_ACTIVATION_OTP"
 
 
 class AccountActivationSuccessEmail(BaseEmail):
-    subject = "Your account has been activated"
     template_key = "ACCOUNT_ACTIVATION_SUCCESS"
 
 
@@ -93,12 +101,10 @@ class AccountActivationSuccessEmail(BaseEmail):
 
 
 class TwoFactorOtpEmail(OtpEmail):
-    subject = "Your sign-in verification code"
     template_key = "TWO_FACTOR_OTP"
 
 
 class LoginNotificationEmail(BaseEmail):
-    subject = "New sign-in to your account"
     template_key = "LOGIN_NOTIFICATION"
 
 
@@ -108,22 +114,18 @@ class LoginNotificationEmail(BaseEmail):
 
 
 class TwoFactorEnabledEmail(BaseEmail):
-    subject = "Two-factor authentication enabled"
     template_key = "TWO_FACTOR_ENABLED"
 
 
 class TwoFactorDisabledEmail(BaseEmail):
-    subject = "Two-factor authentication disabled"
     template_key = "TWO_FACTOR_DISABLED"
 
 
 class TotpEnabledEmail(BaseEmail):
-    subject = "Authenticator app enabled"
     template_key = "TOTP_ENABLED"
 
 
 class TotpDisabledEmail(BaseEmail):
-    subject = "Authenticator app disabled"
     template_key = "TOTP_DISABLED"
 
 
@@ -133,17 +135,14 @@ class TotpDisabledEmail(BaseEmail):
 
 
 class PasswordResetOtpEmail(OtpEmail):
-    subject = "Your password reset code"
     template_key = "PASSWORD_RESET_OTP"
 
 
 class PasswordResetSuccessEmail(BaseEmail):
-    subject = "Your password has been reset"
     template_key = "PASSWORD_RESET_SUCCESS"
 
 
 class PasswordChangedEmail(BaseEmail):
-    subject = "Your password was changed"
     template_key = "PASSWORD_CHANGED"
 
 
@@ -153,12 +152,10 @@ class PasswordChangedEmail(BaseEmail):
 
 
 class EmailChangeOtpEmail(OtpEmail):
-    subject = "Confirm your email change"
     template_key = "EMAIL_CHANGE_OTP"
 
 
 class EmailChangeSuccessEmail(BaseEmail):
-    subject = "Your email address has been changed"
     template_key = "EMAIL_CHANGE_SUCCESS"
 
 
@@ -168,17 +165,14 @@ class EmailChangeSuccessEmail(BaseEmail):
 
 
 class AccountRecoveryOtpEmail(OtpEmail):
-    subject = "Recover your account"
     template_key = "ACCOUNT_RECOVERY_OTP"
 
 
 class AccountRecoverySuccessEmail(BaseEmail):
-    subject = "Your account has been recovered"
     template_key = "ACCOUNT_RECOVERY_SUCCESS"
 
 
 class AccountDeletionSuccessEmail(BaseEmail):
-    subject = "Your account has been marked for permanent deletion"
     template_key = "ACCOUNT_DELETION_SUCCESS"
 
     def __init__(
@@ -193,7 +187,6 @@ class AccountDeletionSuccessEmail(BaseEmail):
 
 
 class SocialAccountLinkedEmail(BaseEmail):
-    subject = "A new social account has been linked to your account"
     template_key = "SOCIAL_ACCOUNT_LINKED"
 
     def __init__(self, user: AbstractBaseUser, provider: str, **context) -> None:
@@ -201,7 +194,6 @@ class SocialAccountLinkedEmail(BaseEmail):
 
 
 class SocialAccountUnlinkedEmail(BaseEmail):
-    subject = "A social account has been unlinked from your account"
     template_key = "SOCIAL_ACCOUNT_UNLINKED"
 
     def __init__(self, user: AbstractBaseUser, provider: str, **context) -> None:
