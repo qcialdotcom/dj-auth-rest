@@ -82,6 +82,7 @@ class DjAuthRestUser(AbstractUser):
             self.is_active = False
         elif self.is_superuser:
             self.is_active = True
+            self.is_email_verified = True
 
         self.full_clean()
         super().save(*args, **kwargs)
@@ -89,6 +90,11 @@ class DjAuthRestUser(AbstractUser):
     def ban(self) -> None:
         self.is_banned = True
         self.is_active = False
+        self.save()
+
+    def unban(self) -> None:
+        self.is_banned = False
+        self.is_active = self.is_email_verified and not self.is_deleted
         self.save()
 
     def is_eligible_for_recovery(self) -> bool:
