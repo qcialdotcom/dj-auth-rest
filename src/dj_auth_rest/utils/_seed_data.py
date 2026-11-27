@@ -1,6 +1,6 @@
 """
-dj_auth_rest._seed_data
-=======================
+dj_auth_rest.utils._seed_data
+=============================
 
 Private module for seeding dummy data for development and testing.
 """
@@ -9,7 +9,7 @@ import pyotp
 from django.contrib.auth.hashers import make_password
 from django.utils import timezone
 
-from .models import (
+from ..models import (
     BackupCode,
     DjAuthRestUser,
     EmailOtp,
@@ -20,7 +20,7 @@ from .models import (
     TwoFactorAuth,
     TwoFactorAuthType,
 )
-from .utils.encryption import encrypt
+from ..utils.encryption import encrypt
 
 DUMMY_DOMAIN = "example.com"
 ADMIN_EMAIL = f"admin@{DUMMY_DOMAIN}"

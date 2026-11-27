@@ -12,7 +12,7 @@ from typing import Any
 
 from django.core.management.base import BaseCommand
 
-from ..._seed_data import (
+from ...utils._seed_data import (
     ADMIN_EMAIL,
     DEFAULT_PASSWORD,
     create_admin_user,
