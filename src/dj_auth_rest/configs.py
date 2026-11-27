@@ -47,30 +47,30 @@ default_settings: dict[str, ObjDict] = {
     "EMAIL_TEMPLATES": ObjDict(
         {
             # Account registration
-            "ACCOUNT_ACTIVATION_OTP": "dj_auth_rest/email/account_activation_otp",
-            "ACCOUNT_ACTIVATION_SUCCESS": "dj_auth_rest/email/account_activation_success",
+            "ACCOUNT_ACTIVATION": "dj_auth_rest/email/account_activation.html",
+            "ACCOUNT_ACTIVATION_SUCCESS": "dj_auth_rest/email/account_activation_success.html",
             # Authentication
-            "TWO_FACTOR_OTP": "dj_auth_rest/email/two_factor_otp",
-            "LOGIN_NOTIFICATION": "dj_auth_rest/email/login_notification",
+            "TWO_FACTOR_OTP": "dj_auth_rest/email/two_factor_otp.html",
+            "LOGIN_NOTIFICATION": "dj_auth_rest/email/login_notification.html",
             # Two-factor authentication management
-            "TWO_FACTOR_ENABLED": "dj_auth_rest/email/two_factor_enabled",
-            "TWO_FACTOR_DISABLED": "dj_auth_rest/email/two_factor_disabled",
-            "TOTP_ENABLED": "dj_auth_rest/email/totp_enabled",
-            "TOTP_DISABLED": "dj_auth_rest/email/totp_disabled",
+            "TWO_FACTOR_ENABLED": "dj_auth_rest/email/two_factor_enabled.html",
+            "TWO_FACTOR_DISABLED": "dj_auth_rest/email/two_factor_disabled.html",
+            "TOTP_ENABLED": "dj_auth_rest/email/totp_enabled.html",
+            "TOTP_DISABLED": "dj_auth_rest/email/totp_disabled.html",
             # Password management
-            "PASSWORD_RESET_OTP": "dj_auth_rest/email/password_reset_otp",
-            "PASSWORD_RESET_SUCCESS": "dj_auth_rest/email/password_reset_success",
-            "PASSWORD_CHANGED": "dj_auth_rest/email/password_changed",
+            "PASSWORD_RESET": "dj_auth_rest/email/password_reset.html",
+            "PASSWORD_RESET_SUCCESS": "dj_auth_rest/email/password_reset_success.html",
+            "PASSWORD_CHANGED": "dj_auth_rest/email/password_changed.html",
             # Email management
-            "EMAIL_CHANGE_OTP": "dj_auth_rest/email/email_change_otp",
-            "EMAIL_CHANGE_SUCCESS": "dj_auth_rest/email/email_change_success",
+            "EMAIL_CHANGE_OTP": "dj_auth_rest/email/email_change_otp.html",
+            "EMAIL_CHANGE_SUCCESS": "dj_auth_rest/email/email_change_success.html",
             # Account deletion and recovery
-            "ACCOUNT_RECOVERY_OTP": "dj_auth_rest/email/account_recovery_otp",
-            "ACCOUNT_RECOVERY_SUCCESS": "dj_auth_rest/email/account_recovery_success",
-            "ACCOUNT_DELETION_SUCCESS": "dj_auth_rest/email/account_deletion_success",
+            "ACCOUNT_RECOVERY": "dj_auth_rest/email/account_recovery.html",
+            "ACCOUNT_RECOVERY_SUCCESS": "dj_auth_rest/email/account_recovery_success.html",
+            "ACCOUNT_DELETION_SUCCESS": "dj_auth_rest/email/account_deletion_success.html",
             # Social account management
-            "SOCIAL_ACCOUNT_LINKED": "dj_auth_rest/email/social_account_linked",
-            "SOCIAL_ACCOUNT_UNLINKED": "dj_auth_rest/email/social_account_unlinked",
+            "SOCIAL_ACCOUNT_LINKED": "dj_auth_rest/email/social_account_linked.html",
+            "SOCIAL_ACCOUNT_UNLINKED": "dj_auth_rest/email/social_account_unlinked.html",
         }
     ),
     "MODEL": ObjDict(
@@ -107,7 +107,7 @@ default_settings: dict[str, ObjDict] = {
             # Account registration
             "REGISTER": "dj_auth_rest.serializers.RegisterSerializer",
             "ACTIVATE_ACCOUNT": "dj_auth_rest.serializers.ActivateAccountSerializer",
-            "RESEND_ACTIVATION_OTP": "dj_auth_rest.serializers.ResendActivationOtpSerializer",
+            "RESEND_ACTIVATION": "dj_auth_rest.serializers.ResendActivationSerializer",
             # Authentication
             "LOGIN": "dj_auth_rest.serializers.LoginSerializer",
             "CHOOSE_TWO_FACTOR_METHOD": "dj_auth_rest.serializers.ChooseTwoFactorMethodSerializer",
@@ -140,6 +140,25 @@ default_settings: dict[str, ObjDict] = {
             "TOKEN_MAX_AGE_MINUTES": 10,
             "TOKEN_SALT": "dj-auth-rest",
             "SITE_NAME": "DJ Auth Rest",
+            "FRONTEND_URL": ObjDict(
+                {
+                    "PROTOCOL": "http",
+                    "DOMAIN": "localhost:3000",
+                    "PATHS": ObjDict(
+                        {
+                            "SUPPORT": None,
+                            "PRIVACY_POLICY": None,
+                            "TERMS_OF_SERVICE": None,
+                            "RECOVER_ACCOUNT": None,
+                            "RESET_PASSWORD": None,
+                            "LOGO_URL": None,
+                            "ACTIVATE_ACCOUNT": "activate?{dummy_param}={dummy_token}&uid={uid}&token={token}",
+                            "PASSWORD_RESET_CONFIRM_URL": "reset-password-confirm?{dummy_param}={dummy_token}&uid={uid}&token={token}",
+                            "ACCOUNT_RECOVERY_CONFIRM_URL": "recover-account-confirm?{dummy_param}={dummy_token}&uid={uid}&token={token}",
+                        }
+                    ),
+                }
+            ),
         }
     ),
 }

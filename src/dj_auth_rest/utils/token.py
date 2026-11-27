@@ -15,10 +15,7 @@ from ..configs import settings
 
 
 class TokenPurpose(models.TextChoices):
-    ACCOUNT_ACTIVATION = "account-activation"
     TWO_FACTOR_AUTH = "two-factor-auth"
-    PASSWORD_RESET = "password-reset"
-    ACCOUNT_RECOVERY = "account-recovery"
     SOCIAL_AUTH = "social-auth"
 
 

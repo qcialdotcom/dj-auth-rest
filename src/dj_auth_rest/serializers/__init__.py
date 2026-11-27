@@ -63,6 +63,30 @@ def _otp_field(**kwargs):
     )
 
 
+def _uid_field(**kwargs):
+    return serializers.CharField(
+        write_only=True,
+        error_messages={
+            "required": "Your verification session is missing. Please start again.",
+            "blank": "Your verification session is missing. Please start again.",
+            "null": "Your verification session is missing. Please start again.",
+        },
+        **kwargs,
+    )
+
+
+def _token_field(**kwargs):
+    return serializers.CharField(
+        write_only=True,
+        error_messages={
+            "required": "Your verification session is missing. Please start again.",
+            "blank": "Your verification session is missing. Please start again.",
+            "null": "Your verification session is missing. Please start again.",
+        },
+        **kwargs,
+    )
+
+
 def _email_field(**kwargs):
     return serializers.EmailField(
         write_only=True,
@@ -143,17 +167,18 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
     email = _email_field()
     password = _password_field(validators=[validate_password])
     confirm_password = _password_field()
-    challenge_token = serializers.CharField(read_only=True)
 
 
 class ActivateAccountSerializer(serializers.Serializer):
-    challenge_token = _challenge_token_field()
-    otp = _otp_field()
+    uid = _uid_field()
+    token = _token_field()
+
+    access_token = serializers.CharField(read_only=True)
+    refresh_token = serializers.CharField(read_only=True)
 
 
-class ResendActivationOtpSerializer(serializers.Serializer):
+class ResendActivationSerializer(serializers.Serializer):
     email = _email_field()
-    challenge_token = serializers.CharField(read_only=True)
 
 
 # ==========================================
@@ -263,15 +288,14 @@ class TotpConfirmRequestSerializer(serializers.Serializer):
 
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = _email_field()
-    challenge_token = serializers.CharField(read_only=True)
 
 
 class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Serializer):
     password_field = "new_password"
     confirm_password_field = "confirm_new_password"
 
-    challenge_token = _challenge_token_field()
-    otp = _otp_field()
+    uid = _uid_field()
+    token = _token_field()
     new_password = _password_field(validators=[validate_password])
     confirm_new_password = _password_field()
 
@@ -310,12 +334,11 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
 
 class AccountRecoverRequestSerializer(serializers.Serializer):
     email = _email_field()
-    challenge_token = serializers.CharField(read_only=True)
 
 
 class AccountRecoverConfirmSerializer(serializers.Serializer):
-    challenge_token = _challenge_token_field()
-    otp = _otp_field()
+    uid = _uid_field()
+    token = _token_field()
 
 
 class AccountDeletionRequestSerializer(serializers.Serializer):

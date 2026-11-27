@@ -405,10 +405,7 @@ class SocialAccountLinked(models.Model):
 
 
 class Purpose(models.TextChoices):
-    ACCOUNT_VERIFICATION = "account_verification", "Account Verification"
-    PASSWORD_RESET = "password_reset", "Password Reset"
-    DELETE_ACCOUNT = "delete_account", "Delete Account"
-    RECOVER_ACCOUNT = "recover_account", "Recover Account"
+    EMAIL_VERIFICATION = "email_verification", "Email Verification"
     TWO_FACTOR_AUTH = "two_factor_auth", "Two-Factor Authentication"
 
 

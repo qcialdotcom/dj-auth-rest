@@ -5,15 +5,35 @@ dj_auth_rest.utils.email
 Email classes for sending OTP and security notification emails
 """
 
+import uuid
+
 from django.conf import settings as django_settings
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import EmailMultiAlternatives
 from django.template import Context
 from django.template.loader import get_template
 from django.template.loader_tags import BlockNode
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import (
+    urlsafe_base64_decode,
+    urlsafe_base64_encode,
+)
 from premailer import transform
 
 from ..configs import settings
+
+
+def _dummy(parts: int) -> str:
+    return "".join(uuid.uuid4().hex for _ in range(parts))
+
+
+def encode_uid(pk) -> str:
+    return force_str(urlsafe_base64_encode(force_bytes(pk)))
+
+
+def decode_uid(uid: str) -> str:
+    return force_str(urlsafe_base64_decode(uid))
 
 
 def render_block(
@@ -31,7 +51,7 @@ def render_block(
 
 
 class BaseEmail:
-    template_key: str
+    template_name: str
 
     def __init__(self, user: AbstractBaseUser, **context) -> None:
         self.user = user
@@ -42,6 +62,16 @@ class BaseEmail:
             **self.context,
             "user": self.user,
             "site_name": settings.SETTINGS.SITE_NAME,
+            "protocol": settings.SETTINGS.FRONTEND_URL.PROTOCOL,
+            "domain": settings.SETTINGS.FRONTEND_URL.DOMAIN,
+            "paths": {
+                "support": settings.SETTINGS.FRONTEND_URL.PATHS.SUPPORT,
+                "privacy_policy": settings.SETTINGS.FRONTEND_URL.PATHS.PRIVACY_POLICY,
+                "terms_of_service": settings.SETTINGS.FRONTEND_URL.PATHS.TERMS_OF_SERVICE,
+                "recover_account": settings.SETTINGS.FRONTEND_URL.PATHS.RECOVER_ACCOUNT,
+                "reset_password": settings.SETTINGS.FRONTEND_URL.PATHS.RESET_PASSWORD,
+                "logo_url": settings.SETTINGS.FRONTEND_URL.PATHS.LOGO_URL,
+            },
         }
 
     def get_recipient(self) -> str:
@@ -49,7 +79,7 @@ class BaseEmail:
 
     def build(self, to: str | None = None) -> EmailMultiAlternatives:
         context = self.get_context_data()
-        template_name = f"{getattr(settings.EMAIL_TEMPLATES, self.template_key)}.html"
+        template_name = self.template_name
 
         subject = render_block(template_name, "subject", context, autoescape=False)
         text_body = render_block(template_name, "text_body", context, autoescape=False)
@@ -82,17 +112,40 @@ class OtpEmail(BaseEmail):
         }
 
 
+class UidAndTokenEmail(BaseEmail):
+    url_path: str
+
+    def get_context_data(self):
+        context = super().get_context_data()
+
+        user = context.get("user")
+        protocol = context.get("protocol")
+        domain = context.get("domain")
+        context["uid"] = encode_uid(user.pk)
+        context["token"] = default_token_generator.make_token(user)
+        path_url = self.url_path.format(
+            dummy_param=_dummy(2),
+            dummy_token=_dummy(3),
+            uid=context["uid"],
+            token=context["token"],
+        )
+        context["url"] = f"{protocol}://{domain}/{path_url}"
+
+        return context
+
+
 # =================================================
 # Register
 # =================================================
 
 
-class AccountActivationOtpEmail(OtpEmail):
-    template_key = "ACCOUNT_ACTIVATION_OTP"
+class AccountActivationEmail(UidAndTokenEmail):
+    template_name = settings.EMAIL_TEMPLATES.ACCOUNT_ACTIVATION
+    url_path = settings.SETTINGS.FRONTEND_URL.PATHS.ACTIVATE_ACCOUNT
 
 
 class AccountActivationSuccessEmail(BaseEmail):
-    template_key = "ACCOUNT_ACTIVATION_SUCCESS"
+    template_name = settings.EMAIL_TEMPLATES.ACCOUNT_ACTIVATION_SUCCESS
 
 
 # =================================================
@@ -101,11 +154,11 @@ class AccountActivationSuccessEmail(BaseEmail):
 
 
 class TwoFactorOtpEmail(OtpEmail):
-    template_key = "TWO_FACTOR_OTP"
+    template_name = settings.EMAIL_TEMPLATES.TWO_FACTOR_OTP
 
 
 class LoginNotificationEmail(BaseEmail):
-    template_key = "LOGIN_NOTIFICATION"
+    template_name = settings.EMAIL_TEMPLATES.LOGIN_NOTIFICATION
 
 
 # =================================================
@@ -114,19 +167,19 @@ class LoginNotificationEmail(BaseEmail):
 
 
 class TwoFactorEnabledEmail(BaseEmail):
-    template_key = "TWO_FACTOR_ENABLED"
+    template_name = settings.EMAIL_TEMPLATES.TWO_FACTOR_ENABLED
 
 
 class TwoFactorDisabledEmail(BaseEmail):
-    template_key = "TWO_FACTOR_DISABLED"
+    template_name = settings.EMAIL_TEMPLATES.TWO_FACTOR_DISABLED
 
 
 class TotpEnabledEmail(BaseEmail):
-    template_key = "TOTP_ENABLED"
+    template_name = settings.EMAIL_TEMPLATES.TOTP_ENABLED
 
 
 class TotpDisabledEmail(BaseEmail):
-    template_key = "TOTP_DISABLED"
+    template_name = settings.EMAIL_TEMPLATES.TOTP_DISABLED
 
 
 # =================================================
@@ -134,16 +187,17 @@ class TotpDisabledEmail(BaseEmail):
 # =================================================
 
 
-class PasswordResetOtpEmail(OtpEmail):
-    template_key = "PASSWORD_RESET_OTP"
+class PasswordResetEmail(UidAndTokenEmail):
+    template_name = settings.EMAIL_TEMPLATES.PASSWORD_RESET
+    url_path = settings.SETTINGS.FRONTEND_URL.PATHS.PASSWORD_RESET_CONFIRM_URL
 
 
 class PasswordResetSuccessEmail(BaseEmail):
-    template_key = "PASSWORD_RESET_SUCCESS"
+    template_name = settings.EMAIL_TEMPLATES.PASSWORD_RESET_SUCCESS
 
 
 class PasswordChangedEmail(BaseEmail):
-    template_key = "PASSWORD_CHANGED"
+    template_name = settings.EMAIL_TEMPLATES.PASSWORD_CHANGED
 
 
 # =================================================
@@ -152,11 +206,11 @@ class PasswordChangedEmail(BaseEmail):
 
 
 class EmailChangeOtpEmail(OtpEmail):
-    template_key = "EMAIL_CHANGE_OTP"
+    template_name = settings.EMAIL_TEMPLATES.EMAIL_CHANGE_OTP
 
 
 class EmailChangeSuccessEmail(BaseEmail):
-    template_key = "EMAIL_CHANGE_SUCCESS"
+    template_name = settings.EMAIL_TEMPLATES.EMAIL_CHANGE_SUCCESS
 
 
 # =================================================
@@ -164,16 +218,17 @@ class EmailChangeSuccessEmail(BaseEmail):
 # =================================================
 
 
-class AccountRecoveryOtpEmail(OtpEmail):
-    template_key = "ACCOUNT_RECOVERY_OTP"
+class AccountRecoveryEmail(UidAndTokenEmail):
+    template_name = settings.EMAIL_TEMPLATES.ACCOUNT_RECOVERY
+    url_path = settings.SETTINGS.FRONTEND_URL.PATHS.ACCOUNT_RECOVERY_CONFIRM_URL
 
 
 class AccountRecoverySuccessEmail(BaseEmail):
-    template_key = "ACCOUNT_RECOVERY_SUCCESS"
+    template_name = settings.EMAIL_TEMPLATES.ACCOUNT_RECOVERY_SUCCESS
 
 
 class AccountDeletionSuccessEmail(BaseEmail):
-    template_key = "ACCOUNT_DELETION_SUCCESS"
+    template_name = settings.EMAIL_TEMPLATES.ACCOUNT_DELETION_SUCCESS
 
     def __init__(
         self, user: AbstractBaseUser, recovery_duration: int, **context
@@ -187,14 +242,14 @@ class AccountDeletionSuccessEmail(BaseEmail):
 
 
 class SocialAccountLinkedEmail(BaseEmail):
-    template_key = "SOCIAL_ACCOUNT_LINKED"
+    template_name = settings.EMAIL_TEMPLATES.SOCIAL_ACCOUNT_LINKED
 
     def __init__(self, user: AbstractBaseUser, provider: str, **context) -> None:
         super().__init__(user, provider=provider, **context)
 
 
 class SocialAccountUnlinkedEmail(BaseEmail):
-    template_key = "SOCIAL_ACCOUNT_UNLINKED"
+    template_name = settings.EMAIL_TEMPLATES.SOCIAL_ACCOUNT_UNLINKED
 
     def __init__(self, user: AbstractBaseUser, provider: str, **context) -> None:
         super().__init__(user, provider=provider, **context)
