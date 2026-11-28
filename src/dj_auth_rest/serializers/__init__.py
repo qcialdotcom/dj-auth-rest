@@ -7,12 +7,15 @@ Serializers for dj_auth_rest.
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from rest_framework import serializers
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from ..configs import settings
 from ..models import TwoFactorAuthType
+from ..utils.email import decode_uid
 from ..validators import validate_username as validate_username_format
 
 OTP_LENGTH = settings.MODEL.EMAIL_OTP.LENGTH
@@ -138,7 +141,7 @@ class PasswordConfirmationMixin:
         if attrs[self.password_field] != attrs[self.confirm_password_field]:
             raise serializers.ValidationError(
                 {
-                    "message": "The passwords you entered do not match. Please type the same password in both fields."
+                    "detail": "The passwords you entered do not match. Please type the same password in both fields."
                 }
             )
         return super().validate(attrs)
@@ -169,6 +172,40 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
     email = _email_field()
     password = _password_field(validators=[validate_password])
     confirm_password = _password_field()
+    message = serializers.CharField(read_only=True)
+
+    def validate_email(self, value):
+        user_model = get_user_model()
+        email_field = user_model.get_email_field_name()
+        if user_model._default_manager.filter(
+            **{f"{email_field}__iexact": value}
+        ).exists():
+            raise serializers.ValidationError(
+                {"detail": "This email is already registered."}
+            )
+        return value
+
+    def validate_username(self, value):
+        if not value:
+            return None
+        user_model = get_user_model()
+        if user_model._default_manager.filter(username__iexact=value).exists():
+            raise serializers.ValidationError(
+                {
+                    "detail": "This username is already taken. Please choose a different one."
+                }
+            )
+        return value
+
+    def create(self, validated_data):
+        self.user = get_user_model()._default_manager.create_user(
+            email=validated_data["email"],
+            username=validated_data.get("username"),
+            password=validated_data["password"],
+        )
+        return {
+            "message": "Registration successful. Please check your email to verify your account."
+        }
 
 
 class VerifyEmailSerializer(serializers.Serializer):
@@ -178,9 +215,65 @@ class VerifyEmailSerializer(serializers.Serializer):
     access_token = serializers.CharField(read_only=True)
     refresh_token = serializers.CharField(read_only=True)
 
+    def validate(self, attrs):
+        user_model = get_user_model()
+        try:
+            user = user_model._default_manager.get(pk=decode_uid(attrs["uid"]))
+        except (TypeError, ValueError, OverflowError, user_model.DoesNotExist):
+            user = None
+
+        if user is None or not default_token_generator.check_token(
+            user, attrs["token"]
+        ):
+            raise serializers.ValidationError(
+                {"detail": "This verification link is invalid or has expired."}
+            )
+        if user.is_email_verified:
+            raise serializers.ValidationError(
+                {"detail": "This email is already verified."}
+            )
+
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        user = validated_data["user"]
+        user.mark_email_verified()
+
+        # banned or deleted: verified, but no tokens
+        if not user.is_active:
+            return {}
+
+        refresh = RefreshToken.for_user(user)
+        return {
+            "access_token": str(refresh.access_token),
+            "refresh_token": str(refresh),
+        }
+
 
 class ResendVerificationEmailSerializer(serializers.Serializer):
     email = _email_field()
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        user_model = get_user_model()
+        email_field = user_model.get_email_field_name()
+        user = user_model._default_manager.filter(
+            **{f"{email_field}__iexact": attrs["email"]}
+        ).first()
+
+        if user is not None and user.is_email_verified:
+            raise serializers.ValidationError(
+                {"detail": "This email is already verified."}
+            )
+
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        return {
+            "message": "if account exists on this email, verification email has been sent."
+        }
 
 
 # ==========================================
@@ -397,7 +490,9 @@ class UserProfileSerializer(serializers.Serializer):
 
         if username_taken.exists():
             raise serializers.ValidationError(
-                "This username is already taken. Please choose a different one."
+                {
+                    "detail": "This username is already taken. Please choose a different one."
+                }
             )
         return value
 
