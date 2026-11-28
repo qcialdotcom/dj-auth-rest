@@ -87,6 +87,11 @@ class DjAuthRestUser(AbstractUser):
         self.full_clean()
         super().save(*args, **kwargs)
 
+    def mark_email_verified(self) -> None:
+        self.is_email_verified = True
+        self.is_active = not self.is_banned and not self.is_deleted
+        self.save()
+
     def ban(self) -> None:
         self.is_banned = True
         self.is_active = False
