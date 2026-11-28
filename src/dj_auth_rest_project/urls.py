@@ -35,9 +35,14 @@ schema_urlpatterns = [
     ),
 ]
 
+dj_auth_rest_urlpatterns = [
+    path("api/auth/", include("dj_auth_rest.urls")),
+    path("api/auth/", include("dj_auth_rest.urls.me")),
+]
+
 urlpatterns = [
     path("", RedirectView.as_view(pattern_name="docs", permanent=False)),
     path("admin/", admin.site.urls),
     *schema_urlpatterns,
-    path("api/auth/", include("dj_auth_rest.urls")),
+    *dj_auth_rest_urlpatterns,
 ]

@@ -5,13 +5,15 @@ dj_auth_rest.serializers
 Serializers for dj_auth_rest.
 """
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from rest_framework import serializers
 
 from ..configs import settings
 from ..models import TwoFactorAuthType
-from ..validators import validate_username
+from ..validators import validate_username as validate_username_format
 
 OTP_LENGTH = settings.MODEL.EMAIL_OTP.LENGTH
 PASSWORD_MIN_LENGTH = 8
@@ -157,7 +159,7 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
         max_length=150,
         required=settings.MODEL.USER.IS_USERNAME_REQUIRED,
         allow_blank=not settings.MODEL.USER.IS_USERNAME_REQUIRED,
-        validators=[validate_username],
+        validators=[validate_username_format],
         error_messages={
             "required": "Please choose a username.",
             "blank": "Please choose a username.",
@@ -356,7 +358,7 @@ class UserProfileSerializer(serializers.Serializer):
         allow_blank=True,
         allow_null=True,
         max_length=150,
-        validators=[validate_username],
+        validators=[validate_username_format],
         error_messages={
             "max_length": "Username cannot be longer than {max_length} characters.",
         },
@@ -383,3 +385,32 @@ class UserProfileSerializer(serializers.Serializer):
     is_banned = serializers.BooleanField(read_only=True)
     is_staff = serializers.BooleanField(read_only=True)
     is_deleted = serializers.BooleanField(read_only=True)
+
+    def validate_username(self, value):
+        if not value:
+            return None
+
+        user_model = get_user_model()
+        username_taken = user_model._default_manager.filter(username__iexact=value)
+        if self.instance is not None:
+            username_taken = username_taken.exclude(pk=self.instance.pk)
+
+        if username_taken.exists():
+            raise serializers.ValidationError(
+                "This username is already taken. Please choose a different one."
+            )
+        return value
+
+    def update(self, instance, validated_data):
+        if not validated_data:
+            return instance
+
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+
+        try:
+            instance.save(update_fields=list(validated_data))
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+
+        return instance
