@@ -47,8 +47,8 @@ default_settings: dict[str, ObjDict] = {
     "EMAIL_TEMPLATES": ObjDict(
         {
             # Account registration
-            "ACCOUNT_ACTIVATION": "dj_auth_rest/email/account_activation.html",
-            "ACCOUNT_ACTIVATION_SUCCESS": "dj_auth_rest/email/account_activation_success.html",
+            "EMAIL_VERIFICATION": "dj_auth_rest/email/email_verification.html",
+            "EMAIL_VERIFICATION_SUCCESS": "dj_auth_rest/email/email_verification_success.html",
             # Authentication
             "TWO_FACTOR_OTP": "dj_auth_rest/email/two_factor_otp.html",
             "LOGIN_NOTIFICATION": "dj_auth_rest/email/login_notification.html",
@@ -106,8 +106,8 @@ default_settings: dict[str, ObjDict] = {
             "EMPTY": "dj_auth_rest.serializers.EmptySerializer",
             # Account registration
             "REGISTER": "dj_auth_rest.serializers.RegisterSerializer",
-            "ACTIVATE_ACCOUNT": "dj_auth_rest.serializers.ActivateAccountSerializer",
-            "RESEND_ACTIVATION": "dj_auth_rest.serializers.ResendActivationSerializer",
+            "VERIFY_EMAIL": "dj_auth_rest.serializers.VerifyEmailSerializer",
+            "RESEND_VERIFICATION_EMAIL": "dj_auth_rest.serializers.ResendVerificationEmailSerializer",
             # Authentication
             "LOGIN": "dj_auth_rest.serializers.LoginSerializer",
             "CHOOSE_TWO_FACTOR_METHOD": "dj_auth_rest.serializers.ChooseTwoFactorMethodSerializer",
@@ -158,7 +158,7 @@ default_settings: dict[str, ObjDict] = {
                             "RECOVER_ACCOUNT": None,
                             "RESET_PASSWORD": None,
                             "LOGO_URL": None,
-                            "ACTIVATE_ACCOUNT": "activate?{dummy_param}={dummy_token}&uid={uid}&token={token}",
+                            "EMAIL_VERIFICATION": "verify-email?{dummy_param}={dummy_token}&uid={uid}&token={token}",
                             "PASSWORD_RESET_CONFIRM_URL": "reset-password-confirm?{dummy_param}={dummy_token}&uid={uid}&token={token}",
                             "ACCOUNT_RECOVERY_CONFIRM_URL": "recover-account-confirm?{dummy_param}={dummy_token}&uid={uid}&token={token}",
                         }

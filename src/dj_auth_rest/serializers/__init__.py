@@ -171,7 +171,7 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
     confirm_password = _password_field()
 
 
-class ActivateAccountSerializer(serializers.Serializer):
+class VerifyEmailSerializer(serializers.Serializer):
     uid = _uid_field()
     token = _token_field()
 
@@ -179,7 +179,7 @@ class ActivateAccountSerializer(serializers.Serializer):
     refresh_token = serializers.CharField(read_only=True)
 
 
-class ResendActivationSerializer(serializers.Serializer):
+class ResendVerificationEmailSerializer(serializers.Serializer):
     email = _email_field()
 
 

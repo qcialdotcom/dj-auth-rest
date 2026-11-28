@@ -2,7 +2,7 @@
 
 {% block subject %}
 
-{% blocktrans %}Account activation on {{ site_name }}{% endblocktrans %}
+{% blocktrans %}Email verification on {{ site_name }}{% endblocktrans %}
 
 {% endblock subject %}
 
@@ -12,9 +12,9 @@
 
 {% trans "Hello" %} {% firstof user.first_name user.username user.email %},
 
-{% blocktrans %}You're receiving this email because you need to finish activation process on {{ site_name }}.{% endblocktrans %}
+{% blocktrans %}You're receiving this email because you need to verify your email address on {{ site_name }}.{% endblocktrans %}
 
-{% trans "Please go to the following page to activate account:" %}
+{% trans "Please go to the following page to verify your email:" %}
 {{ url }}
 
 {% trans "If you did not create this account, you can safely ignore this email." %}
@@ -31,9 +31,9 @@
 
 <p>{% trans "Hello" %} {% firstof user.first_name user.username user.email %},</p>
 
-<p>{% blocktrans %}You're receiving this email because you need to finish activation process on {{ site_name }}.{% endblocktrans %}</p>
+<p>{% blocktrans %}You're receiving this email because you need to verify your email address on {{ site_name }}.{% endblocktrans %}</p>
 
-<p>{% trans "Please go to the following page to activate account:" %}</p>
+<p>{% trans "Please go to the following page to verify your email:" %}</p>
 <p><a href="{{ url }}">{{ url }}</a></p>
 
 <p>{% trans "If you did not create this account, you can safely ignore this email." %}</p>

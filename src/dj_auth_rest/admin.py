@@ -112,8 +112,7 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
     )
 
     actions = (
-        "activate_users",
-        "deactivate_users",
+        "verify_emails",
         "unban_users",
         "soft_delete_users",
         "restore_users",
@@ -193,24 +192,10 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
         if done:
             self.message_user(request, f"{done} user(s) {done_text}.", messages.SUCCESS)
 
-    @staticmethod
-    def _activate(user: DjAuthRestUser) -> None:
-        user.is_active = True
-        user.save()
-
-    @staticmethod
-    def _deactivate(user: DjAuthRestUser) -> None:
-        user.is_active = False
-        user.save()
-
-    @admin.action(description="Activate selected users")
-    def activate_users(self, request: HttpRequest, queryset: QuerySet) -> None:
-        self._apply(request, queryset, self._activate, "activated")
-
-    @admin.action(description="Deactivate selected users")
-    def deactivate_users(self, request: HttpRequest, queryset: QuerySet) -> None:
+    @admin.action(description="Mark email as verified for selected users")
+    def verify_emails(self, request: HttpRequest, queryset: QuerySet) -> None:
         self._apply(
-            request, self._others(request, queryset), self._deactivate, "deactivated"
+            request, queryset, lambda user: user.mark_email_verified(), "email verified"
         )
 
     @admin.action(description="Unban selected users")

@@ -139,13 +139,15 @@ class UidAndTokenEmail(BaseEmail):
 # =================================================
 
 
-class AccountActivationEmail(UidAndTokenEmail):
-    template_name = settings.EMAIL_TEMPLATES.ACCOUNT_ACTIVATION
-    url_path = settings.SETTINGS.FRONTEND_URL.PATHS.ACTIVATE_ACCOUNT
+
+class EmailVerificationEmail(UidAndTokenEmail):
+    template_name = settings.EMAIL_TEMPLATES.EMAIL_VERIFICATION
+    url_path = settings.SETTINGS.FRONTEND_URL.PATHS.EMAIL_VERIFICATION
 
 
-class AccountActivationSuccessEmail(BaseEmail):
-    template_name = settings.EMAIL_TEMPLATES.ACCOUNT_ACTIVATION_SUCCESS
+
+class EmailVerificationSuccessEmail(BaseEmail):
+    template_name = settings.EMAIL_TEMPLATES.EMAIL_VERIFICATION_SUCCESS
 
 
 # =================================================

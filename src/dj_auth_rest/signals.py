@@ -9,8 +9,7 @@ from django.dispatch import Signal
 
 # Registration & activation
 new_user_registered = Signal()
-user_activated = Signal()
-user_deactivated = Signal()
+user_email_verified = Signal()
 
 # Authentication
 login_successful = Signal()
