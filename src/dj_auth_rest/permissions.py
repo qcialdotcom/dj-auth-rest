@@ -6,14 +6,16 @@ Permissions for dj_auth_rest.
 """
 
 from rest_framework import permissions
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import SAFE_METHODS
+from rest_framework.settings import api_settings
 
 
 def _is_same_user(user, obj) -> bool:
     return obj == user
 
 
-class UnauthenticatedOnly(permissions.BasePermission):
+class UnauthenticatedOnly(permissions.AllowAny):
     """
     Allow access only to anonymous users.
     Logged-in users (including admins) are rejected.
@@ -22,7 +24,13 @@ class UnauthenticatedOnly(permissions.BasePermission):
     message = "You are already signed in."
 
     def has_permission(self, request, view):
-        return not (request.user and request.user.is_authenticated)
+        for authenticator_class in api_settings.DEFAULT_AUTHENTICATION_CLASSES:
+            try:
+                if authenticator_class().authenticate(request) is not None:
+                    return False
+            except AuthenticationFailed:
+                continue
+        return True
 
 
 class CurrentUserOnly(permissions.IsAuthenticated):

@@ -24,13 +24,13 @@ class BaseAuthThrottle(SimpleRateThrottle):
             return True
 
         seconds = math.ceil(self.wait() or 1)
-        raise Throttled(
-            wait=seconds,
-            detail={
-                "message": f"Too many attempts. Please try again in {seconds} seconds.",
-                "wait_seconds": seconds,
-            },
-        )
+
+        exc = Throttled(wait=seconds)
+        exc.detail = {
+            "detail": f"Too many attempts. Please try again in {seconds} seconds.",
+            "wait_seconds": seconds,
+        }
+        raise exc
 
     def get_cache_key(self, request, view):
         user = request.user
