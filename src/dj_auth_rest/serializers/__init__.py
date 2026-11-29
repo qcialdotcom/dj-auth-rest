@@ -692,6 +692,25 @@ class DisableTotpSerializer(serializers.Serializer):
 
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = _email_field()
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        user_model = get_user_model()
+        email_field = user_model.get_email_field_name()
+        user = user_model._default_manager.filter(
+            **{f"{email_field}__iexact": attrs["email"]}
+        ).first()
+
+        if user is None or not user.is_email_verified:
+            user = None  # Don't reveal whether the email exists or is verified
+
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        return {
+            "message": "If an account with this email exists and email is verified, a password reset email has been sent."
+        }
 
 
 class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Serializer):
@@ -702,6 +721,36 @@ class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Seri
     token = _token_field()
     new_password = _password_field(validators=[validate_password])
     confirm_new_password = _password_field()
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        user_model = get_user_model()
+        try:
+            user = user_model._default_manager.get(pk=decode_uid(attrs["uid"]))
+        except (TypeError, ValueError, OverflowError, user_model.DoesNotExist):
+            user = None
+
+        if user is None or not default_token_generator.check_token(
+            user, attrs["token"]
+        ):
+            raise serializers.ValidationError(
+                {"detail": "This password reset link is invalid or has expired."}
+            )
+
+        validate_password(attrs["new_password"], user)
+
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+        self.user.set_password(validated_data["new_password"])
+        self.user.save(update_fields=["password"])
+        return {
+            "message": "Your password has been reset successfully. Please log in with your new password."
+        }
 
 
 class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer):
@@ -711,6 +760,29 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
     old_password = _password_field(min_length=None)
     new_password = _password_field(validators=[validate_password])
     confirm_new_password = _password_field()
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        user = self.context["request"].user
+        if not user.check_password(attrs["old_password"]):
+            raise serializers.ValidationError({"detail": "Incorrect password."})
+        if attrs["old_password"] == attrs["new_password"]:
+            raise serializers.ValidationError(
+                {"detail": "The new password must be different from your old password."}
+            )
+
+        validate_password(attrs["new_password"], user)
+
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+        self.user.set_password(validated_data["new_password"])
+        self.user.save(update_fields=["password"])
+        return {"message": "Your password has been changed successfully."}
 
 
 # ========================================

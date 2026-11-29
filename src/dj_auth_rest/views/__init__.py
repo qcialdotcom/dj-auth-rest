@@ -17,6 +17,9 @@ from ..utils.email import (
     EmailVerificationEmail,
     EmailVerificationSuccessEmail,
     LoginNotificationEmail,
+    PasswordChangedEmail,
+    PasswordResetEmail,
+    PasswordResetSuccessEmail,
     TotpDisabledEmail,
     TotpEnabledEmail,
     TwoFactorDisabledEmail,
@@ -256,6 +259,65 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer.save()
 
         TotpDisabledEmail(request.user).send()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(tags=["User Password Management"])
+@extend_schema_view(
+    password_reset_request=extend_schema(auth=[]),
+    password_reset_confirm=extend_schema(auth=[]),
+)
+class UserPasswordManagerViewSet(viewsets.GenericViewSet):
+    def get_permissions(self):
+        if self.action == "change_password":
+            return [IsAuthenticated()]
+        return [UnauthenticatedOnly()]
+
+    def get_serializer_class(self):
+        if self.action == "password_reset_request":
+            return settings.SERIALIZERS.PASSWORD_RESET_REQUEST
+        elif self.action == "password_reset_confirm":
+            return settings.SERIALIZERS.PASSWORD_RESET_CONFIRM
+        elif self.action == "change_password":
+            return settings.SERIALIZERS.CHANGE_PASSWORD
+        return settings.SERIALIZERS.EMPTY
+
+    @action(detail=False, methods=["post"])
+    def password_reset_request(self, request, *args, **kwargs):
+        """Request a password reset email."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        user = serializer.validated_data["user"]
+        if user is not None:
+            PasswordResetEmail(user).send()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def password_reset_confirm(self, request, *args, **kwargs):
+        """Reset the password using the emailed link."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        PasswordResetSuccessEmail(serializer.user).send()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def change_password(self, request, *args, **kwargs):
+        """Change the password of the logged-in user."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        PasswordChangedEmail(serializer.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
 
