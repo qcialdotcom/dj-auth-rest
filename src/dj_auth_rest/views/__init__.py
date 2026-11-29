@@ -21,6 +21,7 @@ from ..utils.email import (
 )
 
 
+@extend_schema(tags=["User Registration"])
 @extend_schema_view(
     register=extend_schema(auth=[]),
     verify_email=extend_schema(auth=[]),
@@ -76,6 +77,7 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+@extend_schema(tags=["User Authentication"])
 @extend_schema_view(
     login=extend_schema(auth=[]),
     choose_2fa_method=extend_schema(auth=[]),
@@ -146,6 +148,7 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+@extend_schema(tags=["Two-Factor Authentication Management"])
 class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         return [IsAuthenticated()]
@@ -230,6 +233,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+@extend_schema(tags=["User Profile"])
 class UserProfileViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         return [CurrentUserOnly()]
