@@ -663,6 +663,28 @@ class TotpRequestBackupCodesAgainSerializer(serializers.Serializer):
         return {"backup_codes": backup_codes}
 
 
+class DisableTotpSerializer(serializers.Serializer):
+    password = _password_field(min_length=None)
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not user.check_password(attrs["password"]):
+            raise serializers.ValidationError({"detail": "Incorrect password."})
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        user = validated_data["user"]
+        try:
+            Totp.disable_totp(user)
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+        return {
+            "message": "Authenticator app has been disabled. Your backup codes are no longer valid."
+        }
+
+
 # =========================================
 # Password Management
 # =========================================

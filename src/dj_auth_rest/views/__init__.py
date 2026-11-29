@@ -17,6 +17,10 @@ from ..utils.email import (
     EmailVerificationEmail,
     EmailVerificationSuccessEmail,
     LoginNotificationEmail,
+    TotpDisabledEmail,
+    TotpEnabledEmail,
+    TwoFactorDisabledEmail,
+    TwoFactorEnabledEmail,
     TwoFactorOtpEmail,
 )
 
@@ -168,6 +172,8 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
             return settings.SERIALIZERS.TOTP_CONFIRM_REQUEST
         elif self.action == "totp_request_backup_codes_again":
             return settings.SERIALIZERS.TOTP_REQUEST_BACKUP_CODES_AGAIN
+        elif self.action == "totp_disable":
+            return settings.SERIALIZERS.DISABLE_TOTP
         return settings.SERIALIZERS.EMPTY
 
     @action(detail=False, methods=["post"])
@@ -177,6 +183,9 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        TwoFactorEnabledEmail(request.user).send()
+
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
@@ -186,6 +195,9 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        TwoFactorDisabledEmail(request.user).send()
+
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["get"])
@@ -221,6 +233,9 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        TotpEnabledEmail(request.user).send()
+
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
@@ -230,6 +245,18 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def totp_disable(self, request, *args, **kwargs):
+        """Disable authenticator app (TOTP)."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        TotpDisabledEmail(request.user).send()
+
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 

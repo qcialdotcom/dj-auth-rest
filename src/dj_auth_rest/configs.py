@@ -121,6 +121,7 @@ default_settings: dict[str, ObjDict] = {
             "TOTP_CREATE_RESPONSE": "dj_auth_rest.serializers.TotpCreateResponseSerializer",
             "TOTP_CONFIRM_REQUEST": "dj_auth_rest.serializers.TotpConfirmRequestSerializer",
             "TOTP_REQUEST_BACKUP_CODES_AGAIN": "dj_auth_rest.serializers.TotpRequestBackupCodesAgainSerializer",
+            "DISABLE_TOTP": "dj_auth_rest.serializers.DisableTotpSerializer",
             # Password management
             "PASSWORD_RESET_REQUEST": "dj_auth_rest.serializers.PasswordResetRequestSerializer",
             "PASSWORD_RESET_CONFIRM": "dj_auth_rest.serializers.PasswordResetConfirmSerializer",
