@@ -14,6 +14,9 @@ from rest_framework.response import Response
 from ..configs import settings
 from ..permissions import CurrentUserOnly, UnauthenticatedOnly
 from ..utils.email import (
+    AccountDeletionSuccessEmail,
+    AccountRecoveryEmail,
+    AccountRecoverySuccessEmail,
     EmailVerificationEmail,
     EmailVerificationSuccessEmail,
     LoginNotificationEmail,
@@ -318,6 +321,68 @@ class UserPasswordManagerViewSet(viewsets.GenericViewSet):
         serializer.save()
 
         PasswordChangedEmail(serializer.user).send()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(tags=["User Account Deletion and Recovery"])
+@extend_schema_view(
+    account_recover_request=extend_schema(auth=[]),
+    account_recover_confirm=extend_schema(auth=[]),
+)
+class UserAccountDeletionAndRecoveryManagerViewSet(viewsets.GenericViewSet):
+    def get_permissions(self):
+        if self.action == "account_delete":
+            return [IsAuthenticated()]
+        return [UnauthenticatedOnly()]
+
+    def get_serializer_class(self):
+        if self.action == "account_recover_request":
+            return settings.SERIALIZERS.ACCOUNT_RECOVER_REQUEST
+        elif self.action == "account_recover_confirm":
+            return settings.SERIALIZERS.ACCOUNT_RECOVER_CONFIRM
+        elif self.action == "account_delete":
+            return settings.SERIALIZERS.ACCOUNT_DELETION_REQUEST
+        return settings.SERIALIZERS.EMPTY
+
+    @action(detail=False, methods=["post"])
+    def account_recover_request(self, request, *args, **kwargs):
+        """Request an account recovery email."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        user = serializer.validated_data["user"]
+        if user is not None:
+            AccountRecoveryEmail(user).send()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def account_recover_confirm(self, request, *args, **kwargs):
+        """Recover a deleted account using the emailed link."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        AccountRecoverySuccessEmail(serializer.user).send()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def account_delete(self, request, *args, **kwargs):
+        """Delete the current user's account (recoverable for a limited time)."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        AccountDeletionSuccessEmail(
+            serializer.user,
+            recovery_duration=settings.MODEL.USER.ACCOUNT_DELETION_RETENTION_DAYS,
+        ).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
 
