@@ -157,6 +157,10 @@ class PasswordConfirmationMixin:
 class EmptySerializer(serializers.Serializer):
     pass
 
+class ValueLabelOptionSerializer(serializers.Serializer):
+    value = serializers.CharField(read_only=True)
+    label = serializers.CharField(read_only=True)
+
 
 # ===========================================
 # Registration
@@ -296,14 +300,8 @@ class LoginSerializer(serializers.Serializer):
     email = _email_field()
     password = _password_field(min_length=None)
     is_two_factor_enabled = serializers.BooleanField(read_only=True)
-    all_two_factor_options = serializers.ListField(
-        child=serializers.DictField(child=serializers.CharField()),
-        read_only=True,
-    )
-    available_two_factor_options = serializers.ListField(
-        child=serializers.DictField(child=serializers.CharField()),
-        read_only=True,
-    )
+    all_two_factor_options = ValueLabelOptionSerializer(many=True, read_only=True)
+    available_two_factor_options = ValueLabelOptionSerializer(many=True, read_only=True)
     challenge_token = serializers.CharField(read_only=True)
     access_token = serializers.CharField(read_only=True)
     refresh_token = serializers.CharField(read_only=True)
