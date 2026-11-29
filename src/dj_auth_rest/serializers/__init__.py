@@ -5,17 +5,24 @@ dj_auth_rest.serializers
 Serializers for dj_auth_rest.
 """
 
-from django.contrib.auth import get_user_model
+from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from rest_framework import serializers
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.settings import api_settings as jwt_settings
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from ..configs import settings
-from ..models import TwoFactorAuthType
+from ..models import EmailOtp, Purpose, TwoFactorAuthType
 from ..utils.email import decode_uid
+from ..utils.token import (
+    TokenPurpose,
+    get_user_from_challenge_token,
+    issue_challenge_token,
+)
 from ..validators import validate_username as validate_username_format
 
 OTP_LENGTH = settings.MODEL.EMAIL_OTP.LENGTH
@@ -285,7 +292,11 @@ class LoginSerializer(serializers.Serializer):
     email = _email_field()
     password = _password_field(min_length=None)
     is_two_factor_enabled = serializers.BooleanField(read_only=True)
-    two_factor_options = serializers.ListField(
+    all_two_factor_options = serializers.ListField(
+        child=serializers.DictField(child=serializers.CharField()),
+        read_only=True,
+    )
+    available_two_factor_options = serializers.ListField(
         child=serializers.DictField(child=serializers.CharField()),
         read_only=True,
     )
@@ -293,24 +304,95 @@ class LoginSerializer(serializers.Serializer):
     access_token = serializers.CharField(read_only=True)
     refresh_token = serializers.CharField(read_only=True)
 
+    def validate(self, attrs):
+        user = authenticate(
+            request=self.context.get("request"),
+            email=attrs["email"],
+            password=attrs["password"],
+        )
+        if user is None:
+            raise serializers.ValidationError({"detail": "Invalid email or password."})
+        if not user.is_email_verified:
+            raise serializers.ValidationError(
+                {"detail": "Please verify your email address before logging in."}
+            )
+
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+
+        if self.user.is_two_factor_enabled:
+            return {
+                "is_two_factor_enabled": True,
+                "challenge_token": issue_challenge_token(
+                    self.user, TokenPurpose.TWO_FACTOR_AUTH
+                ),
+            }
+
+        refresh = RefreshToken.for_user(self.user)
+        return {
+            "is_two_factor_enabled": False,
+            "access_token": str(refresh.access_token),
+            "refresh_token": str(refresh),
+        }
+
+    def get_available_two_factor_options(self):
+        available_options = []
+        if self.user.is_two_factor_enabled:
+            # Email is always available once 2FA is enabled
+            available_options.append(
+                {
+                    "key": TwoFactorAuthType.EMAIL,
+                    "value": TwoFactorAuthType.EMAIL.label,
+                }
+            )
+            # Authenticator app only if the user has finished TOTP setup
+            if self.user.two_factor_auth.is_totp_enabled:
+                available_options.append(
+                    {
+                        "key": TwoFactorAuthType.TOTP,
+                        "value": TwoFactorAuthType.TOTP.label,
+                    }
+                )
+        return available_options
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        data["two_factor_options"] = TWO_FACTOR_OPTIONS
+        data["all_two_factor_options"] = TWO_FACTOR_OPTIONS
+        data["available_two_factor_options"] = self.get_available_two_factor_options()
         return data
 
 
 class ChooseTwoFactorMethodSerializer(serializers.Serializer):
     challenge_token = _challenge_token_field()
     method = _two_factor_method_field()
-    two_factor_options = serializers.ListField(
-        child=serializers.DictField(child=serializers.CharField()),
-        read_only=True,
-    )
+    message = serializers.CharField(read_only=True)
 
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-        data["two_factor_options"] = TWO_FACTOR_OPTIONS
-        return data
+    def validate(self, attrs):
+        try:
+            attrs["user"] = get_user_from_challenge_token(
+                attrs["challenge_token"], TokenPurpose.TWO_FACTOR_AUTH
+            )
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+        self.otp = None
+
+        if validated_data["method"] == TwoFactorAuthType.EMAIL:
+            self.otp = EmailOtp.generate_otp(self.user, Purpose.TWO_FACTOR_AUTH)
+
+            return {
+                "message": "A verification code has been sent to your email address. Please check your inbox or spam folder.",
+            }
+
+        return {
+            "message": "Please enter the verification code from your authenticator app.",
+        }
 
 
 class VerifyTwoFactorSerializer(serializers.Serializer):
@@ -319,6 +401,37 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
     otp = _otp_field()
     access_token = serializers.CharField(read_only=True)
     refresh_token = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        try:
+            user = get_user_from_challenge_token(
+                attrs["challenge_token"], TokenPurpose.TWO_FACTOR_AUTH
+            )
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+
+        if attrs["method"] == TwoFactorAuthType.EMAIL:
+            is_valid = EmailOtp.is_otp_valid(
+                attrs["otp"], user, Purpose.TWO_FACTOR_AUTH
+            )
+        else:
+            is_valid = user.verify_totp(attrs["otp"])
+
+        if not is_valid:
+            raise serializers.ValidationError(
+                {"detail": "The otp is incorrect or has expired."}
+            )
+
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+        refresh = RefreshToken.for_user(self.user)
+        return {
+            "access_token": str(refresh.access_token),
+            "refresh_token": str(refresh),
+        }
 
 
 class LogoutSerializer(serializers.Serializer):
@@ -336,6 +449,26 @@ class LogoutSerializer(serializers.Serializer):
             "blank": "Refresh token is required to log out.",
         },
     )
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        try:
+            access = AccessToken(attrs["access_token"])
+            refresh = RefreshToken(attrs["refresh_token"])
+        except TokenError:
+            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+
+        if access[jwt_settings.USER_ID_CLAIM] != refresh[jwt_settings.USER_ID_CLAIM]:
+            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+
+        attrs["refresh"] = refresh
+        return attrs
+
+    def create(self, validated_data):
+        validated_data["refresh"].blacklist()
+        return {
+            "message": "You have been logged out successfully. Please log in again to continue."
+        }
 
 
 # =========================================

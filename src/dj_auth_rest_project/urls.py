@@ -40,6 +40,7 @@ dj_auth_rest_urlpatterns = [
     path("api/auth/", include("dj_auth_rest.urls.jwt")),
     path("api/auth/", include("dj_auth_rest.urls.me")),
     path("api/auth/", include("dj_auth_rest.urls.registration")),
+    path("api/auth/", include("dj_auth_rest.urls.authentication")),
 ]
 
 urlpatterns = [

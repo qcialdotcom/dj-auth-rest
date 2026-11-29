@@ -519,8 +519,8 @@ class EmailOtp(models.Model):
 
 
 class TwoFactorAuthType(models.TextChoices):
-    TOTP = "totp", "Time-based One-Time Password"
     EMAIL = "email", "Email-based One-Time Password"
+    TOTP = "totp", "Time-based One-Time Password"
 
 
 class TwoFactorAuth(models.Model):
