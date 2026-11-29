@@ -5,6 +5,8 @@ dj_auth_rest.serializers
 Serializers for dj_auth_rest.
 """
 
+from urllib.parse import parse_qs, urlparse
+
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
@@ -16,7 +18,7 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from ..configs import settings
-from ..models import EmailOtp, Purpose, TwoFactorAuth, TwoFactorAuthType
+from ..models import EmailOtp, Purpose, Totp, TwoFactorAuth, TwoFactorAuthType
 from ..utils.email import decode_uid
 from ..utils.token import (
     TokenPurpose,
@@ -156,6 +158,7 @@ class PasswordConfirmationMixin:
 
 class EmptySerializer(serializers.Serializer):
     pass
+
 
 class ValueLabelOptionSerializer(serializers.Serializer):
     value = serializers.CharField(read_only=True)
@@ -419,7 +422,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                 attrs["otp"], user, Purpose.TWO_FACTOR_AUTH
             )
         else:
-            is_valid = user.verify_totp(attrs["otp"])
+            is_valid = Totp.verify_totp_code(user, attrs["otp"])
 
         if not is_valid:
             raise serializers.ValidationError(
@@ -482,18 +485,129 @@ class LogoutSerializer(serializers.Serializer):
 
 class EnableTwoFactorSerializer(serializers.Serializer):
     password = _password_field(min_length=None)
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not user.check_password(attrs["password"]):
+            raise serializers.ValidationError({"detail": "Incorrect password."})
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        user = validated_data["user"]
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
+        two_factor_auth.is_enabled = True
+        two_factor_auth.save(update_fields=["is_enabled"])
+        return {
+            "message": "Two-factor authentication has been enabled. You can now set up your authenticator app or use email verification."
+        }
+
+
+class DisableTwoFactorSerializer(serializers.Serializer):
+    password = _password_field(min_length=None)
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not user.check_password(attrs["password"]):
+            raise serializers.ValidationError({"detail": "Incorrect password."})
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        user = validated_data["user"]
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
+        two_factor_auth.is_enabled = False
+        two_factor_auth.save(update_fields=["is_enabled"])
+        return {
+            "message": "Two-factor authentication has been disabled. You will no longer be prompted for verification codes."
+        }
+
+
+class GetTwoFactorAuthMethodsSerializer(serializers.Serializer):
+    all_two_factor_options = ValueLabelOptionSerializer(many=True, read_only=True)
+    available_two_factor_options = ValueLabelOptionSerializer(many=True, read_only=True)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["all_two_factor_options"] = TWO_FACTOR_OPTIONS
+        user = self.context["request"].user
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
+        available_options = []
+        # Email is always available once 2FA is enabled, TOTP only if set up
+        if two_factor_auth.is_enabled:
+            available_options.append(
+                {
+                    "value": TwoFactorAuthType.EMAIL,
+                    "label": TwoFactorAuthType.EMAIL.label,
+                }
+            )
+            # Authenticator app only if the user has finished TOTP setup
+            if two_factor_auth.is_totp_enabled:
+                available_options.append(
+                    {
+                        "value": TwoFactorAuthType.TOTP,
+                        "label": TwoFactorAuthType.TOTP.label,
+                    }
+                )
+        data["available_two_factor_options"] = available_options
+        return data
+
+
+class SetDefaultTwoFactorAuthMethodSerializer(serializers.Serializer):
+    method = _two_factor_method_field()
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
+        if not two_factor_auth.is_enabled:
+            raise serializers.ValidationError(
+                {"detail": "Two-factor authentication is not enabled."}
+            )
+        if (
+            attrs["method"] == TwoFactorAuthType.TOTP
+            and not two_factor_auth.is_totp_enabled
+        ):
+            raise serializers.ValidationError(
+                {"detail": "TOTP is not set up for this account."}
+            )
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        user = validated_data["user"]
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
+        two_factor_auth.default_method = validated_data["method"]
+        two_factor_auth.save(update_fields=["default_method"])
+        return {
+            "message": f"Default two-factor authentication method has been set to {TwoFactorAuthType(validated_data['method']).label}."
+        }
 
 
 class TotpCreateResponseSerializer(serializers.Serializer):
+    password = _password_field(min_length=None)
     uri = serializers.CharField(read_only=True)
     secret = serializers.CharField(read_only=True)
 
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not user.check_password(attrs["password"]):
+            raise serializers.ValidationError({"detail": "Incorrect password."})
+        attrs["user"] = user
+        return attrs
 
-class BackupCodeListSerializer(serializers.Serializer):
-    backup_codes = serializers.ListField(
-        child=serializers.CharField(),
-        read_only=True,
-    )
+    def create(self, validated_data):
+        user = validated_data["user"]
+        try:
+            uri = Totp.create_totp_setup(user)
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+        return {
+            "uri": uri,
+            "secret": parse_qs(urlparse(uri).query)["secret"][0],
+        }
 
 
 class TotpConfirmRequestSerializer(serializers.Serializer):
@@ -501,16 +615,52 @@ class TotpConfirmRequestSerializer(serializers.Serializer):
         child=serializers.CharField(),
         read_only=True,
     )
-    input_code = serializers.CharField(
-        trim_whitespace=True,
-        write_only=True,
-        max_length=12,
-        error_messages={
-            "required": "Please enter the code from your authenticator app.",
-            "blank": "Please enter the code from your authenticator app.",
-            "max_length": "That code is too long. Please enter the code shown in your authenticator app.",
-        },
+    otp = _otp_field()
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+
+        if not Totp.verify_totp_code(user, attrs["otp"]):
+            raise serializers.ValidationError(
+                {"detail": "The verification code is incorrect or has expired."}
+            )
+        return attrs
+
+    def create(self, validated_data):
+        user = self.context["request"].user
+        try:
+            backup_codes = Totp.confirm_totp_setup(user, validated_data["otp"])
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+        return {"backup_codes": backup_codes}
+
+
+class TotpRequestBackupCodesAgainSerializer(serializers.Serializer):
+    password = _password_field(min_length=None)
+    backup_codes = serializers.ListField(
+        child=serializers.CharField(),
+        read_only=True,
     )
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not user.check_password(attrs["password"]):
+            raise serializers.ValidationError({"detail": "Incorrect password."})
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
+        if not two_factor_auth.is_totp_enabled:
+            raise serializers.ValidationError(
+                {"detail": "TOTP is not set up for this account."}
+            )
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        user = validated_data["user"]
+        try:
+            backup_codes = Totp.rotate_backup_codes(user)
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+        return {"backup_codes": backup_codes}
 
 
 # =========================================

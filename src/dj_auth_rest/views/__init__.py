@@ -146,6 +146,90 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
+    def get_permissions(self):
+        return [IsAuthenticated()]
+
+    def get_serializer_class(self):
+        if self.action == "enable_2fa":
+            return settings.SERIALIZERS.ENABLE_TWO_FACTOR
+        elif self.action == "disable_2fa":
+            return settings.SERIALIZERS.DISABLE_TWO_FACTOR
+        elif self.action == "get_2fa_methods":
+            return settings.SERIALIZERS.GET_TWO_FACTOR_AUTH_METHODS
+        elif self.action == "set_default_2fa_method":
+            return settings.SERIALIZERS.SET_DEFAULT_TWO_FACTOR_AUTH_METHOD
+        elif self.action == "totp_create":
+            return settings.SERIALIZERS.TOTP_CREATE_RESPONSE
+        elif self.action == "totp_confirm":
+            return settings.SERIALIZERS.TOTP_CONFIRM_REQUEST
+        elif self.action == "totp_request_backup_codes_again":
+            return settings.SERIALIZERS.TOTP_REQUEST_BACKUP_CODES_AGAIN
+        return settings.SERIALIZERS.EMPTY
+
+    @action(detail=False, methods=["post"])
+    def enable_2fa(self, request, *args, **kwargs):
+        """Enable two-factor authentication."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def disable_2fa(self, request, *args, **kwargs):
+        """Disable two-factor authentication."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["get"])
+    def get_2fa_methods(self, request, *args, **kwargs):
+        """Get all and currently available two-factor authentication methods."""
+
+        return Response(
+            self.get_serializer(request.user).data, status=status.HTTP_200_OK
+        )
+
+    @action(detail=False, methods=["post"])
+    def set_default_2fa_method(self, request, *args, **kwargs):
+        """Set the default two-factor authentication method."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def totp_create(self, request, *args, **kwargs):
+        """Start authenticator app (TOTP) setup."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def totp_confirm(self, request, *args, **kwargs):
+        """Confirm authenticator app (TOTP) setup and receive backup codes."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def totp_request_backup_codes_again(self, request, *args, **kwargs):
+        """Generate a new set of backup codes."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
 class UserProfileViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         return [CurrentUserOnly()]

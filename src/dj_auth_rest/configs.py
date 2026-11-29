@@ -115,9 +115,12 @@ default_settings: dict[str, ObjDict] = {
             "LOGOUT": "dj_auth_rest.serializers.LogoutSerializer",
             # Two-factor authentication management
             "ENABLE_TWO_FACTOR": "dj_auth_rest.serializers.EnableTwoFactorSerializer",
+            "DISABLE_TWO_FACTOR": "dj_auth_rest.serializers.DisableTwoFactorSerializer",
+            "GET_TWO_FACTOR_AUTH_METHODS": "dj_auth_rest.serializers.GetTwoFactorAuthMethodsSerializer",
+            "SET_DEFAULT_TWO_FACTOR_AUTH_METHOD": "dj_auth_rest.serializers.SetDefaultTwoFactorAuthMethodSerializer",
             "TOTP_CREATE_RESPONSE": "dj_auth_rest.serializers.TotpCreateResponseSerializer",
-            "BACKUP_CODE_LIST": "dj_auth_rest.serializers.BackupCodeListSerializer",
             "TOTP_CONFIRM_REQUEST": "dj_auth_rest.serializers.TotpConfirmRequestSerializer",
+            "TOTP_REQUEST_BACKUP_CODES_AGAIN": "dj_auth_rest.serializers.TotpRequestBackupCodesAgainSerializer",
             # Password management
             "PASSWORD_RESET_REQUEST": "dj_auth_rest.serializers.PasswordResetRequestSerializer",
             "PASSWORD_RESET_CONFIRM": "dj_auth_rest.serializers.PasswordResetConfirmSerializer",
