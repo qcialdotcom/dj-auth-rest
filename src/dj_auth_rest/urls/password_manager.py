@@ -1,6 +1,6 @@
 """
-dj_auth_rest.urls.registration
-==============================
+dj_auth_rest.urls.password_manager
+==================================
 
 URL configuration for dj_auth_rest.
 """

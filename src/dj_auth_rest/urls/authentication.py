@@ -1,6 +1,6 @@
 """
-dj_auth_rest.urls.me
-====================
+dj_auth_rest.urls.authentication
+================================
 
 URL configuration for dj_auth_rest.
 """

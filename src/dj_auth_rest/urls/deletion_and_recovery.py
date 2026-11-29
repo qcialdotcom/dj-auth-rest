@@ -1,6 +1,6 @@
 """
-dj_auth_rest.urls.registration
-==============================
+dj_auth_rest.urls.deletion_and_recovery
+=======================================
 
 URL configuration for dj_auth_rest.
 """

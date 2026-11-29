@@ -1,6 +1,6 @@
 """
-dj_auth_rest.urls.registration
-==============================
+dj_auth_rest.urls.two_factor_auth_management
+============================================
 
 URL configuration for dj_auth_rest.
 """
