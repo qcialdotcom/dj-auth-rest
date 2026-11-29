@@ -131,7 +131,7 @@ _installed_apps = [
     "drf_spectacular",
     "rest_framework_simplejwt.token_blacklist",
     # project apps
-    "dj_auth_rest",
+    "dj_auth_rest.apps.DjAuthRestConfig",
 ]
 
 if DEBUG or TESTING:
