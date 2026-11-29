@@ -16,7 +16,7 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from ..configs import settings
-from ..models import EmailOtp, Purpose, TwoFactorAuthType
+from ..models import EmailOtp, Purpose, TwoFactorAuth, TwoFactorAuthType
 from ..utils.email import decode_uid
 from ..utils.token import (
     TokenPurpose,
@@ -29,7 +29,7 @@ OTP_LENGTH = settings.MODEL.EMAIL_OTP.LENGTH
 PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
 TWO_FACTOR_OPTIONS = [
-    {"key": key, "value": label} for key, label in TwoFactorAuthType.choices
+    {"value": value, "label": label} for value, label in TwoFactorAuthType.choices
 ]
 
 
@@ -204,12 +204,16 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
             )
         return value
 
+    def create_necessary_user_related_objects(self, user):
+        _, _ = TwoFactorAuth.objects.get_or_create(user=user)
+
     def create(self, validated_data):
         self.user = get_user_model()._default_manager.create_user(
             email=validated_data["email"],
             username=validated_data.get("username"),
             password=validated_data["password"],
         )
+        self.create_necessary_user_related_objects(self.user)
         return {
             "message": "Registration successful. Please check your email to verify your account."
         }
@@ -322,8 +326,9 @@ class LoginSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         self.user = validated_data["user"]
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=self.user)
 
-        if self.user.is_two_factor_enabled:
+        if two_factor_auth.is_enabled:
             return {
                 "is_two_factor_enabled": True,
                 "challenge_token": issue_challenge_token(
@@ -340,20 +345,21 @@ class LoginSerializer(serializers.Serializer):
 
     def get_available_two_factor_options(self):
         available_options = []
-        if self.user.is_two_factor_enabled:
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=self.user)
+        if two_factor_auth.is_enabled:
             # Email is always available once 2FA is enabled
             available_options.append(
                 {
-                    "key": TwoFactorAuthType.EMAIL,
-                    "value": TwoFactorAuthType.EMAIL.label,
+                    "value": TwoFactorAuthType.EMAIL,
+                    "label": TwoFactorAuthType.EMAIL.label,
                 }
             )
             # Authenticator app only if the user has finished TOTP setup
-            if self.user.two_factor_auth.is_totp_enabled:
+            if two_factor_auth.is_totp_enabled:
                 available_options.append(
                     {
-                        "key": TwoFactorAuthType.TOTP,
-                        "value": TwoFactorAuthType.TOTP.label,
+                        "value": TwoFactorAuthType.TOTP,
+                        "label": TwoFactorAuthType.TOTP.label,
                     }
                 )
         return available_options
