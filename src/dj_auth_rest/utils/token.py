@@ -38,12 +38,12 @@ def get_user_id_from_challenge_token(token: str, purpose: str) -> str:
 
     except signing.SignatureExpired as exc:
         raise ValidationError(
-            {"message": "Your verification session has expired. Please start again."}
+            {"detail": "Your verification session has expired. Please start again."}
         ) from exc
 
     except (signing.BadSignature, KeyError, TypeError) as exc:
         raise ValidationError(
-            {"message": "Your verification session is invalid. Please start again."}
+            {"detail": "Your verification session is invalid. Please start again."}
         ) from exc
 
 
@@ -55,6 +55,6 @@ def get_user_from_challenge_token(token: str, purpose: str) -> AbstractBaseUser:
     except get_user_model().DoesNotExist as exc:
         raise ValidationError(
             {
-                "message": "We couldn't find an account for this verification session. Please start again."
+                "detail": "We couldn't find an account for this verification session. Please start again."
             }
         ) from exc

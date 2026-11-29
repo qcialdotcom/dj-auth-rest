@@ -129,6 +129,7 @@ _installed_apps = [
     # third-party apps
     "rest_framework",
     "drf_spectacular",
+    "rest_framework_simplejwt.token_blacklist",
     # project apps
     "dj_auth_rest",
 ]
