@@ -13,6 +13,22 @@ from rest_framework.response import Response
 
 from ..configs import settings
 from ..permissions import CurrentUserOnly, UnauthenticatedOnly
+from ..signals import (
+    account_marked_for_deletion,
+    account_restored,
+    email_2fa_verified,
+    email_changed,
+    login_successful,
+    logout_successful,
+    new_user_registered,
+    password_changed,
+    totp_disabled,
+    totp_enabled,
+    totp_recovery_codes_regenerated,
+    two_factor_auth_disabled,
+    two_factor_auth_enabled,
+    user_email_verified,
+)
 from ..utils.email import (
     AccountDeletionSuccessEmail,
     AccountRecoveryEmail,
@@ -59,6 +75,8 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new_user_registered.send(sender=self.__class__, user=serializer.user)
         EmailVerificationEmail(serializer.user).send()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -70,7 +88,9 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
-        EmailVerificationSuccessEmail(serializer.validated_data["user"]).send()
+        user = serializer.validated_data["user"]
+        user_email_verified.send(sender=self.__class__, user=user)
+        EmailVerificationSuccessEmail(user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -121,6 +141,7 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         serializer.save()
 
         if "access_token" in serializer.data:
+            login_successful.send(sender=self.__class__, user=serializer.user)
             LoginNotificationEmail(serializer.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -146,6 +167,7 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        email_2fa_verified.send(sender=self.__class__, user=serializer.user)
         LoginNotificationEmail(serializer.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -157,6 +179,8 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        logout_successful.send(sender=self.__class__, user=request.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -192,6 +216,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        two_factor_auth_enabled.send(sender=self.__class__, user=request.user)
         TwoFactorEnabledEmail(request.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -204,6 +229,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        two_factor_auth_disabled.send(sender=self.__class__, user=request.user)
         TwoFactorDisabledEmail(request.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -242,6 +268,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        totp_enabled.send(sender=self.__class__, user=request.user)
         TotpEnabledEmail(request.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -253,6 +280,8 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        totp_recovery_codes_regenerated.send(sender=self.__class__, user=request.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
@@ -263,6 +292,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        totp_disabled.send(sender=self.__class__, user=request.user)
         TotpDisabledEmail(request.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -310,6 +340,7 @@ class UserPasswordManagerViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        password_changed.send(sender=self.__class__, user=serializer.user)
         PasswordResetSuccessEmail(serializer.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -322,6 +353,7 @@ class UserPasswordManagerViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        password_changed.send(sender=self.__class__, user=serializer.user)
         PasswordChangedEmail(serializer.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -375,6 +407,7 @@ class UserEmailManagementViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        email_changed.send(sender=self.__class__, user=serializer.user)
         EmailChangeSuccessEmail(serializer.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -422,6 +455,7 @@ class UserAccountDeletionAndRecoveryManagerViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        account_restored.send(sender=self.__class__, user=serializer.user)
         AccountRecoverySuccessEmail(serializer.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -434,6 +468,7 @@ class UserAccountDeletionAndRecoveryManagerViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
+        account_marked_for_deletion.send(sender=self.__class__, user=serializer.user)
         AccountDeletionSuccessEmail(
             serializer.user,
             recovery_duration=settings.MODEL.USER.ACCOUNT_DELETION_RETENTION_DAYS,
