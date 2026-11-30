@@ -15,10 +15,6 @@ user_email_verified = Signal()
 login_successful = Signal()
 logout_successful = Signal()
 
-# Account linking
-link_account_successful = Signal()
-unlink_account_successful = Signal()
-
 # Two-factor authentication
 two_factor_auth_enabled = Signal()
 two_factor_auth_disabled = Signal()
@@ -42,3 +38,10 @@ account_restored = Signal()
 # Credentials & profile changes
 password_changed = Signal()
 email_changed = Signal()
+
+# Social authentication
+google_linked = Signal()
+google_unlinked = Signal()
+
+github_linked = Signal()
+github_unlinked = Signal()
