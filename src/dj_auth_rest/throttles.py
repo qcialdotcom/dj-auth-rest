@@ -38,9 +38,37 @@ class BaseAuthThrottle(SimpleRateThrottle):
         return f"throttle_{self.__class__.__name__}_{ident}"
 
 
+class EmailSendingThrottle(BaseAuthThrottle):
+    rate_limit = settings.THROTTLE_RATES.EMAIL_SENDING
+
+
 class RegistrationThrottle(BaseAuthThrottle):
     rate_limit = settings.THROTTLE_RATES.REGISTRATION
 
 
+class AuthenticationThrottle(BaseAuthThrottle):
+    rate_limit = settings.THROTTLE_RATES.AUTHENTICATION
+
+
+class TwoFactorAuthManagementThrottle(BaseAuthThrottle):
+    rate_limit = settings.THROTTLE_RATES.TWO_FACTOR_AUTH_MANAGEMENT
+
+
+class PasswordManagementThrottle(BaseAuthThrottle):
+    rate_limit = settings.THROTTLE_RATES.PASSWORD_MANAGEMENT
+
+
+class EmailManagementThrottle(BaseAuthThrottle):
+    rate_limit = settings.THROTTLE_RATES.EMAIL_MANAGEMENT
+
+
+class AccountDeletionAndRecoveryManagementThrottle(BaseAuthThrottle):
+    rate_limit = settings.THROTTLE_RATES.ACCOUNT_DELETION_AND_RECOVERY_MANAGEMENT
+
+
 class UserProfileThrottle(BaseAuthThrottle):
     rate_limit = settings.THROTTLE_RATES.USER_PROFILE
+
+
+class SocialAuthThrottle(BaseAuthThrottle):
+    rate_limit = settings.THROTTLE_RATES.SOCIAL_AUTH
