@@ -144,6 +144,27 @@ default_settings: dict[str, ObjDict] = {
             "USER_PROFILE": "60/min",
         }
     ),
+    "SOCIAL_AUTH": ObjDict(
+        {
+            "LINKED_ACCOUNT_EMAIL_UPDATE_POLICY": True,
+            "PROVIDER_SETTINGS": ObjDict(
+                {
+                    "GOOGLE": ObjDict(
+                        {
+                            "GOOGLE_CLIENT_ID": None,
+                            "GOOGLE_CLIENT_SECRET": None,
+                        }
+                    ),
+                    "GITHUB": ObjDict(
+                        {
+                            "GITHUB_CLIENT_ID": None,
+                            "GITHUB_CLIENT_SECRET": None,
+                        }
+                    ),
+                }
+            ),
+        }
+    ),
     "SETTINGS": ObjDict(
         {
             "ENCRYPTION_KEY": None,
