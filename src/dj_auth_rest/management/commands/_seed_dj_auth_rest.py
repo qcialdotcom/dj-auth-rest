@@ -10,7 +10,8 @@ Management command: `uv run python src/manage.py seed_dj_auth_rest`
 
 from typing import Any
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 
 from ...utils._seed_data import (
     ADMIN_EMAIL,
@@ -38,6 +39,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
+        if not settings.DEBUG:
+            raise CommandError("seed_dj_auth_rest only runs with DEBUG=True.")
+
         if options["flush"]:
             deleted = flush_dummy_data()
             self.stdout.write(self.style.WARNING(f"Deleted {deleted} dummy user(s)."))
