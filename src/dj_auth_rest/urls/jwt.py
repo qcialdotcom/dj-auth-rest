@@ -11,11 +11,6 @@ from rest_framework_simplejwt import views
 
 
 @extend_schema(tags=["JWT"], auth=[])
-class TokenObtainPairView(views.TokenObtainPairView):
-    pass
-
-
-@extend_schema(tags=["JWT"], auth=[])
 class TokenRefreshView(views.TokenRefreshView):
     pass
 
@@ -26,7 +21,6 @@ class TokenVerifyView(views.TokenVerifyView):
 
 
 urlpatterns = [
-    path(r"jwt/create/", TokenObtainPairView.as_view(), name="jwt-create"),
     path(r"jwt/refresh/", TokenRefreshView.as_view(), name="jwt-refresh"),
     path(r"jwt/verify/", TokenVerifyView.as_view(), name="jwt-verify"),
 ]
