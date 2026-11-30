@@ -333,7 +333,7 @@ class LoginSerializer(serializers.Serializer):
     def validate(self, attrs):
         user = authenticate(
             request=self.context.get("request"),
-            email=attrs["email"],
+            email=attrs["email"].lower().strip(),
             password=attrs["password"],
         )
         if user is None:
