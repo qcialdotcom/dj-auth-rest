@@ -5,6 +5,7 @@ dj_auth_rest.utils.email
 Email classes for sending OTP and security notification emails
 """
 
+import logging
 import uuid
 
 from django.conf import settings as django_settings
@@ -22,6 +23,8 @@ from django.utils.http import (
 from premailer import transform
 
 from ..configs import settings
+
+logger = logging.getLogger(__name__)
 
 
 def _dummy(parts: int) -> str:
@@ -134,10 +137,22 @@ class UidAndTokenEmail(BaseEmail):
         return context
 
 
+class NoticeEmail(BaseEmail):
+    """Notice-only email. A delivery failure is logged and never breaks the request."""
+
+    def send(self, to: str | None = None, fail_silently: bool = True) -> int:
+        try:
+            return super().send(to, fail_silently=fail_silently)
+        except Exception:
+            logger.exception(
+                "Failed to send %s to user %s", type(self).__name__, self.user.pk
+            )
+            return 0
+
+
 # =================================================
 # Register
 # =================================================
-
 
 
 class EmailVerificationEmail(UidAndTokenEmail):
@@ -145,8 +160,7 @@ class EmailVerificationEmail(UidAndTokenEmail):
     url_path = settings.SETTINGS.FRONTEND_URL.PATHS.EMAIL_VERIFICATION
 
 
-
-class EmailVerificationSuccessEmail(BaseEmail):
+class EmailVerificationSuccessEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.EMAIL_VERIFICATION_SUCCESS
 
 
@@ -159,7 +173,7 @@ class TwoFactorOtpEmail(OtpEmail):
     template_name = settings.EMAIL_TEMPLATES.TWO_FACTOR_OTP
 
 
-class LoginNotificationEmail(BaseEmail):
+class LoginNotificationEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.LOGIN_NOTIFICATION
 
 
@@ -168,19 +182,19 @@ class LoginNotificationEmail(BaseEmail):
 # =================================================
 
 
-class TwoFactorEnabledEmail(BaseEmail):
+class TwoFactorEnabledEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.TWO_FACTOR_ENABLED
 
 
-class TwoFactorDisabledEmail(BaseEmail):
+class TwoFactorDisabledEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.TWO_FACTOR_DISABLED
 
 
-class TotpEnabledEmail(BaseEmail):
+class TotpEnabledEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.TOTP_ENABLED
 
 
-class TotpDisabledEmail(BaseEmail):
+class TotpDisabledEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.TOTP_DISABLED
 
 
@@ -194,11 +208,11 @@ class PasswordResetEmail(UidAndTokenEmail):
     url_path = settings.SETTINGS.FRONTEND_URL.PATHS.PASSWORD_RESET_CONFIRM_URL
 
 
-class PasswordResetSuccessEmail(BaseEmail):
+class PasswordResetSuccessEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.PASSWORD_RESET_SUCCESS
 
 
-class PasswordChangedEmail(BaseEmail):
+class PasswordChangedEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.PASSWORD_CHANGED
 
 
@@ -211,7 +225,7 @@ class EmailChangeOtpEmail(OtpEmail):
     template_name = settings.EMAIL_TEMPLATES.EMAIL_CHANGE_OTP
 
 
-class EmailChangeSuccessEmail(BaseEmail):
+class EmailChangeSuccessEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.EMAIL_CHANGE_SUCCESS
 
 
@@ -225,11 +239,11 @@ class AccountRecoveryEmail(UidAndTokenEmail):
     url_path = settings.SETTINGS.FRONTEND_URL.PATHS.ACCOUNT_RECOVERY_CONFIRM_URL
 
 
-class AccountRecoverySuccessEmail(BaseEmail):
+class AccountRecoverySuccessEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.ACCOUNT_RECOVERY_SUCCESS
 
 
-class AccountDeletionSuccessEmail(BaseEmail):
+class AccountDeletionSuccessEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.ACCOUNT_DELETION_SUCCESS
 
     def __init__(
@@ -243,14 +257,14 @@ class AccountDeletionSuccessEmail(BaseEmail):
 # =================================================
 
 
-class SocialAccountLinkedEmail(BaseEmail):
+class SocialAccountLinkedEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.SOCIAL_ACCOUNT_LINKED
 
     def __init__(self, user: AbstractBaseUser, provider: str, **context) -> None:
         super().__init__(user, provider=provider, **context)
 
 
-class SocialAccountUnlinkedEmail(BaseEmail):
+class SocialAccountUnlinkedEmail(NoticeEmail):
     template_name = settings.EMAIL_TEMPLATES.SOCIAL_ACCOUNT_UNLINKED
 
     def __init__(self, user: AbstractBaseUser, provider: str, **context) -> None:
