@@ -1,6 +1,6 @@
 """
-dj_auth_rest.throttles
-======================
+dj_auth_rest.utils.throttles
+============================
 
 This module contains the throttling classes for the dj-auth-rest package.
 """
@@ -10,7 +10,7 @@ import math
 from rest_framework.exceptions import Throttled
 from rest_framework.throttling import SimpleRateThrottle
 
-from .configs import settings
+from ..configs import settings
 
 
 def _period_name(seconds):
