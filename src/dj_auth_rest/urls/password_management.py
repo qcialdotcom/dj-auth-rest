@@ -8,10 +8,10 @@ URL configuration for dj_auth_rest.
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from ..views import UserPasswordManagerViewSet
+from ..views import UserPasswordManagementViewSet
 
 router = DefaultRouter()
-router.register(r"users", UserPasswordManagerViewSet, basename="user")
+router.register(r"users", UserPasswordManagementViewSet, basename="user")
 
 
 urlpatterns = [

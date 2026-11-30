@@ -140,8 +140,15 @@ default_settings: dict[str, ObjDict] = {
     ),
     "THROTTLE_RATES": ObjDict(
         {
-            "REGISTRATION": "10/hour",
-            "USER_PROFILE": "60/min",
+            "EMAIL": "1/minute",
+            "REGISTRATION": "30/minute",
+            "AUTHENTICATION": "30/minute",
+            "TWO_FACTOR_AUTH_MANAGEMENT": "30/minute",
+            "PASSWORD_MANAGEMENT": "20/minute",
+            "EMAIL_MANAGEMENT": "20/minute",
+            "ACCOUNT_DELETION_AND_RECOVERY_MANAGEMENT": "20/minute",
+            "USER_PROFILE": "120/minute",
+            "SOCIAL_AUTH": "30/minute",
         }
     ),
     "SOCIAL_AUTH": ObjDict(

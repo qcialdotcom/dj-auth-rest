@@ -303,7 +303,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
     password_reset_request=extend_schema(auth=[]),
     password_reset_confirm=extend_schema(auth=[]),
 )
-class UserPasswordManagerViewSet(viewsets.GenericViewSet):
+class UserPasswordManagementViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         if self.action == "change_password":
             return [IsAuthenticated()]
@@ -418,7 +418,7 @@ class UserEmailManagementViewSet(viewsets.GenericViewSet):
     account_recover_request=extend_schema(auth=[]),
     account_recover_confirm=extend_schema(auth=[]),
 )
-class UserAccountDeletionAndRecoveryManagerViewSet(viewsets.GenericViewSet):
+class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         if self.action == "account_delete":
             return [IsAuthenticated()]
