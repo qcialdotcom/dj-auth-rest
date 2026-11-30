@@ -820,7 +820,7 @@ class StartEmailChangeSerializer(serializers.Serializer):
     def create(self, validated_data):
         self.user = validated_data["user"]
         try:
-            self.otp = EmailOtp.generate_otp(self.user, Purpose.EMAIL_CHANGE_OLD)
+            self.otp = EmailOtp.generate_otp(self.user, Purpose.EMAIL_VERIFICATION)
         except ValidationError as exc:
             raise serializers.ValidationError(serializers.as_serializer_error(exc))
 
@@ -853,7 +853,7 @@ class RequestNewEmailSerializer(serializers.Serializer):
     def validate(self, attrs):
         user = self.context["request"].user
         if not EmailOtp.is_otp_valid(
-            attrs["old_email_otp"], user, Purpose.EMAIL_CHANGE_OLD
+            attrs["old_email_otp"], user, Purpose.EMAIL_VERIFICATION
         ):
             raise serializers.ValidationError(
                 {"detail": "The verification code is incorrect or has expired."}
@@ -866,7 +866,7 @@ class RequestNewEmailSerializer(serializers.Serializer):
         self.new_email = validated_data["new_email"]
 
         try:
-            self.otp = EmailOtp.generate_otp(self.user, Purpose.EMAIL_CHANGE_NEW)
+            self.otp = EmailOtp.generate_otp(self.user, Purpose.EMAIL_VERIFICATION)
         except ValidationError as exc:
             raise serializers.ValidationError(serializers.as_serializer_error(exc))
 
@@ -899,7 +899,7 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
             )
 
         if not EmailOtp.is_otp_valid(
-            attrs["new_email_otp"], user, Purpose.EMAIL_CHANGE_NEW
+            attrs["new_email_otp"], user, Purpose.EMAIL_VERIFICATION
         ):
             raise serializers.ValidationError(
                 {"detail": "The verification code is incorrect or has expired."}
