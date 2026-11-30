@@ -17,6 +17,8 @@ from ..utils.email import (
     AccountDeletionSuccessEmail,
     AccountRecoveryEmail,
     AccountRecoverySuccessEmail,
+    EmailChangeOtpEmail,
+    EmailChangeSuccessEmail,
     EmailVerificationEmail,
     EmailVerificationSuccessEmail,
     LoginNotificationEmail,
@@ -321,6 +323,59 @@ class UserPasswordManagerViewSet(viewsets.GenericViewSet):
         serializer.save()
 
         PasswordChangedEmail(serializer.user).send()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(tags=["User Email Management"])
+class UserEmailManagementViewSet(viewsets.GenericViewSet):
+    def get_permissions(self):
+        return [IsAuthenticated()]
+
+    def get_serializer_class(self):
+        if self.action == "start_email_change":
+            return settings.SERIALIZERS.START_EMAIL_CHANGE
+        elif self.action == "request_new_email":
+            return settings.SERIALIZERS.REQUEST_NEW_EMAIL
+        elif self.action == "confirm_new_email":
+            return settings.SERIALIZERS.CONFIRM_NEW_EMAIL
+        return settings.SERIALIZERS.EMPTY
+
+    @action(detail=False, methods=["post"])
+    def start_email_change(self, request, *args, **kwargs):
+        """Verify the password and send a code to the current email."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        EmailChangeOtpEmail(serializer.user, serializer.otp).send()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def request_new_email(self, request, *args, **kwargs):
+        """Verify the current-email code and send a code to the new email."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        EmailChangeOtpEmail(serializer.user, serializer.otp).send(
+            to=serializer.new_email
+        )
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def confirm_new_email(self, request, *args, **kwargs):
+        """Verify the new-email code and switch the account to the new email."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        EmailChangeSuccessEmail(serializer.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
 

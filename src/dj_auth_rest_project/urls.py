@@ -44,6 +44,7 @@ dj_auth_rest_urlpatterns = [
     path("api/auth/", include("dj_auth_rest.urls.two_factor_auth_management")),
     path("api/auth/", include("dj_auth_rest.urls.password_manager")),
     path("api/auth/", include("dj_auth_rest.urls.deletion_and_recovery")),
+    path("api/auth/", include("dj_auth_rest.urls.email_management")),
 ]
 
 urlpatterns = [

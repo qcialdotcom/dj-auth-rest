@@ -18,7 +18,14 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from ..configs import settings
-from ..models import EmailOtp, Purpose, Totp, TwoFactorAuth, TwoFactorAuthType
+from ..models import (
+    EmailOtp,
+    PendingEmailChange,
+    Purpose,
+    Totp,
+    TwoFactorAuth,
+    TwoFactorAuthType,
+)
 from ..utils.email import decode_uid
 from ..utils.token import (
     TokenPurpose,
@@ -790,17 +797,131 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
 # ========================================
 
 
+def _is_email_taken(email, exclude_pk=None) -> bool:
+    user_model = get_user_model()
+    email_field = user_model.get_email_field_name()
+    qs = user_model._default_manager.filter(**{f"{email_field}__iexact": email})
+    if exclude_pk is not None:
+        qs = qs.exclude(pk=exclude_pk)
+    return qs.exists()
+
+
 class StartEmailChangeSerializer(serializers.Serializer):
     password = _password_field(min_length=None)
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not user.check_password(attrs["password"]):
+            raise serializers.ValidationError({"detail": "Incorrect password."})
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+        try:
+            self.otp = EmailOtp.generate_otp(self.user, Purpose.EMAIL_CHANGE_OLD)
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+
+        # Starting again discards any earlier unfinished email change
+        PendingEmailChange.objects.filter(user=self.user).delete()
+
+        return {
+            "message": "A verification code has been sent to your current email address. Please check your inbox or spam folder."
+        }
 
 
 class RequestNewEmailSerializer(serializers.Serializer):
     old_email_otp = _otp_field()
     new_email = _email_field()
+    message = serializers.CharField(read_only=True)
+
+    def validate_new_email(self, value):
+        value = value.lower().strip()
+        user = self.context["request"].user
+        if value == user.email.lower():
+            raise serializers.ValidationError(
+                {"detail": "The new email must be different from your current email."}
+            )
+        if _is_email_taken(value):
+            raise serializers.ValidationError(
+                {"detail": "This email is already registered."}
+            )
+        return value
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not EmailOtp.is_otp_valid(
+            attrs["old_email_otp"], user, Purpose.EMAIL_CHANGE_OLD
+        ):
+            raise serializers.ValidationError(
+                {"detail": "The verification code is incorrect or has expired."}
+            )
+        attrs["user"] = user
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+        self.new_email = validated_data["new_email"]
+
+        try:
+            self.otp = EmailOtp.generate_otp(self.user, Purpose.EMAIL_CHANGE_NEW)
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+
+        PendingEmailChange.objects.update_or_create(
+            user=self.user, defaults={"new_email": self.new_email}
+        )
+
+        return {
+            "message": "A verification code has been sent to your new email address. Please check your inbox or spam folder."
+        }
 
 
 class ConfirmNewEmailSerializer(serializers.Serializer):
     new_email_otp = _otp_field()
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+
+        pending = PendingEmailChange.objects.filter(user=user).first()
+        if pending is None or not pending.new_email:
+            raise serializers.ValidationError(
+                {"detail": "No email change is in progress. Please start again."}
+            )
+
+        # Re-check: someone may have taken this email since the code was sent
+        if _is_email_taken(pending.new_email, exclude_pk=user.pk):
+            raise serializers.ValidationError(
+                {"detail": "This email is already registered."}
+            )
+
+        if not EmailOtp.is_otp_valid(
+            attrs["new_email_otp"], user, Purpose.EMAIL_CHANGE_NEW
+        ):
+            raise serializers.ValidationError(
+                {"detail": "The verification code is incorrect or has expired."}
+            )
+
+        attrs["user"] = user
+        attrs["pending"] = pending
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+        pending = validated_data["pending"]
+
+        self.user.email = pending.new_email
+        try:
+            self.user.save(update_fields=["email"])
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+
+        pending.delete()
+
+        return {"message": "Your email address has been changed successfully."}
 
 
 # =======================================

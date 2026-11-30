@@ -159,6 +159,19 @@ class DjAuthRestUser(AbstractUser):
         return self.email
 
 
+class PendingEmailChange(models.Model):
+    user = models.OneToOneField(
+        django_settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="pending_email_change",
+    )
+    new_email = models.EmailField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"Email change for {self.user.email} -> {self.new_email}"
+
+
 class Totp(models.Model):
     user = models.OneToOneField(
         django_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="totp"
