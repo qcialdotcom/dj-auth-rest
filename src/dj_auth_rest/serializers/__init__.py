@@ -12,9 +12,14 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
+from django.db import transaction
 from rest_framework import serializers
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
+from rest_framework_simplejwt.token_blacklist.models import (
+    BlacklistedToken,
+    OutstandingToken,
+)
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from ..configs import settings
@@ -132,6 +137,15 @@ def _challenge_token_field(**kwargs):
             "null": "Your verification session is missing. Please start again.",
         },
         **kwargs,
+    )
+
+
+def _revoke_all_refresh_tokens(user):
+    """Blacklist every refresh token issued to `user` that isn't already blacklisted."""
+    tokens = OutstandingToken.objects.filter(user=user, blacklistedtoken__isnull=True)
+    BlacklistedToken.objects.bulk_create(
+        [BlacklistedToken(token=token) for token in tokens],
+        ignore_conflicts=True,
     )
 
 
@@ -753,8 +767,10 @@ class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Seri
 
     def create(self, validated_data):
         self.user = validated_data["user"]
-        self.user.set_password(validated_data["new_password"])
-        self.user.save(update_fields=["password"])
+        with transaction.atomic():
+            self.user.set_password(validated_data["new_password"])
+            self.user.save(update_fields=["password"])
+            _revoke_all_refresh_tokens(self.user)
         return {
             "message": "Your password has been reset successfully. Please log in with your new password."
         }
@@ -787,8 +803,10 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
 
     def create(self, validated_data):
         self.user = validated_data["user"]
-        self.user.set_password(validated_data["new_password"])
-        self.user.save(update_fields=["password"])
+        with transaction.atomic():
+            self.user.set_password(validated_data["new_password"])
+            self.user.save(update_fields=["password"])
+            _revoke_all_refresh_tokens(self.user)
         return {"message": "Your password has been changed successfully."}
 
 
