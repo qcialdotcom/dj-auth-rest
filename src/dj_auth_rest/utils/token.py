@@ -12,6 +12,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from ..configs import settings
+from ..models import SocialAccountProvider
 
 
 class TokenPurpose(models.TextChoices):
@@ -57,4 +58,40 @@ def get_user_from_challenge_token(token: str, purpose: str) -> AbstractBaseUser:
             {
                 "detail": "We couldn't find an account for this verification session. Please start again."
             }
+        ) from exc
+
+
+def issue_social_auth_token(purpose: str, provider: SocialAccountProvider | str) -> str:
+    try:
+        provider = SocialAccountProvider(provider)
+    except ValueError as exc:
+        raise ValidationError({"detail": "Unsupported social provider."}) from exc
+
+    return signing.dumps(
+        {"purpose": purpose, "provider": provider.value},
+        salt=_salt_for(purpose),
+    )
+
+
+def verify_social_auth_token(token: str, purpose: str) -> SocialAccountProvider:
+    try:
+        data = signing.loads(
+            token,
+            salt=_salt_for(purpose),
+            max_age=settings.SETTINGS.TOKEN_MAX_AGE_MINUTES * 60,
+        )
+
+        if data["purpose"] != purpose:
+            raise signing.BadSignature("Token purpose mismatch.")
+
+        return SocialAccountProvider(data["provider"])
+
+    except signing.SignatureExpired as exc:
+        raise ValidationError(
+            {"detail": "Your verification session has expired. Please start again."}
+        ) from exc
+
+    except (signing.BadSignature, KeyError, TypeError, ValueError) as exc:
+        raise ValidationError(
+            {"detail": "Your verification session is invalid. Please start again."}
         ) from exc
