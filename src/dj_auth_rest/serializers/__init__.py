@@ -833,15 +833,12 @@ class PasswordResetRequestSerializer(serializers.Serializer):
             **{f"{email_field}__iexact": attrs["email"]}
         ).first()
 
-        if user is None or not user.is_email_verified:
-            user = None  # Don't reveal whether the email exists or is verified
-
         attrs["user"] = user
         return attrs
 
     def create(self, validated_data):
         return {
-            "message": "If an account with this email exists and email is verified, a password reset email has been sent."
+            "message": "If an account with this email exists, a password reset email has been sent"
         }
 
 
