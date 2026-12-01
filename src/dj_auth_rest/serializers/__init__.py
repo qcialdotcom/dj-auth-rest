@@ -250,6 +250,7 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
 class VerifyEmailSerializer(serializers.Serializer):
     uid = _uid_field()
     token = _token_field()
+    password = _password_field(validators=[validate_password])
 
     access_token = serializers.CharField(read_only=True)
     refresh_token = serializers.CharField(read_only=True)
@@ -267,6 +268,9 @@ class VerifyEmailSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"detail": "This verification link is invalid or has expired."}
             )
+        if not user.check_password(attrs["password"]):
+            raise serializers.ValidationError({"detail": "Incorrect password."})
+
         if user.is_email_verified:
             raise serializers.ValidationError(
                 {"detail": "This email is already verified."}
@@ -1076,7 +1080,7 @@ class AccountDeletionRequestSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         self.user = validated_data["user"]
-        self.user.mark_as_deleted()
+        self.user.mark_as_delete()
         return {
             "message": f"Your account has been deleted. You can recover it within {settings.MODEL.USER.ACCOUNT_DELETION_RETENTION_DAYS} days."
         }

@@ -156,7 +156,7 @@ class DjAuthRestUser(AbstractUser):
         self.is_active = not self.is_banned and self.is_email_verified
         self.save()
 
-    def mark_as_deleted(self) -> None:
+    def mark_as_delete(self) -> None:
         self.is_deleted = True
         self.deleted_at = timezone.now()
         self.is_active = False

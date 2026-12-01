@@ -229,7 +229,7 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
         self._apply(
             request,
             self._others(request, queryset),
-            lambda user: user.mark_as_deleted(),
+            lambda user: user.mark_as_delete(),
             "marked as deleted",
         )
 
