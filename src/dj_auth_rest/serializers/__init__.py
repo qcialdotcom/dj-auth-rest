@@ -935,34 +935,7 @@ def _is_email_taken(email, exclude_pk=None) -> bool:
     return qs.exists()
 
 
-class StartEmailChangeSerializer(serializers.Serializer):
-    password = _password_field(min_length=None)
-    message = serializers.CharField(read_only=True)
-
-    def validate(self, attrs):
-        user = self.context["request"].user
-        if not user.check_password(attrs["password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
-        attrs["user"] = user
-        return attrs
-
-    def create(self, validated_data):
-        self.user = validated_data["user"]
-        try:
-            self.otp = EmailOtp.generate_otp(self.user, Purpose.EMAIL_VERIFICATION)
-        except ValidationError as exc:
-            raise serializers.ValidationError(serializers.as_serializer_error(exc))
-
-        # Starting again discards any earlier unfinished email change
-        PendingEmailChange.objects.filter(user=self.user).delete()
-
-        return {
-            "message": "A verification code has been sent to your current email address. Please check your inbox or spam folder."
-        }
-
-
 class RequestNewEmailSerializer(serializers.Serializer):
-    old_email_otp = _otp_field()
     new_email = _email_field()
     message = serializers.CharField(read_only=True)
 
@@ -980,14 +953,7 @@ class RequestNewEmailSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
-        user = self.context["request"].user
-        if not EmailOtp.is_otp_valid(
-            attrs["old_email_otp"], user, Purpose.EMAIL_VERIFICATION
-        ):
-            raise serializers.ValidationError(
-                {"detail": "The verification code is incorrect or has expired."}
-            )
-        attrs["user"] = user
+        attrs["user"] = self.context["request"].user
         return attrs
 
     def create(self, validated_data):
@@ -1024,7 +990,9 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
         # Re-check: someone may have taken this email since the code was sent
         if _is_email_taken(pending.new_email, exclude_pk=user.pk):
             raise serializers.ValidationError(
-                {"detail": "This email is already registered."}
+                {
+                    "detail": "This email is already registered by someone else before you could verify it."
+                }
             )
 
         if not EmailOtp.is_otp_valid(

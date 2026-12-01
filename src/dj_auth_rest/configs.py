@@ -127,7 +127,6 @@ default_settings: dict[str, ObjDict] = {
             "PASSWORD_RESET_CONFIRM": "dj_auth_rest.serializers.PasswordResetConfirmSerializer",
             "CHANGE_PASSWORD": "dj_auth_rest.serializers.ChangePasswordSerializer",
             # Email management
-            "START_EMAIL_CHANGE": "dj_auth_rest.serializers.StartEmailChangeSerializer",
             "REQUEST_NEW_EMAIL": "dj_auth_rest.serializers.RequestNewEmailSerializer",
             "CONFIRM_NEW_EMAIL": "dj_auth_rest.serializers.ConfirmNewEmailSerializer",
             # Account deletion and recovery
@@ -140,7 +139,7 @@ default_settings: dict[str, ObjDict] = {
     ),
     "THROTTLE_RATES": ObjDict(
         {
-            "EMAIL_SENDING": "3/minute",
+            "EMAIL_SENDING": "1/minute",
             "REGISTRATION": "30/minute",
             "AUTHENTICATION": "30/minute",
             "TWO_FACTOR_AUTH_MANAGEMENT": "30/minute",
