@@ -39,7 +39,6 @@ from ..utils.token import (
 )
 from ..validators import validate_username as validate_username_format
 
-OTP_LENGTH = settings.MODEL.EMAIL_OTP.LENGTH
 PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
 TWO_FACTOR_OPTIONS = [
@@ -70,8 +69,6 @@ def _password_field(min_length=PASSWORD_MIN_LENGTH, **kwargs):
 def _otp_field(**kwargs):
     return serializers.CharField(
         write_only=True,
-        min_length=OTP_LENGTH,
-        max_length=OTP_LENGTH,
         validators=[
             RegexValidator(
                 r"^\d+$",
@@ -82,8 +79,6 @@ def _otp_field(**kwargs):
             "required": "Please enter the verification code.",
             "blank": "Please enter the verification code.",
             "null": "Please enter the verification code.",
-            "min_length": f"The verification code must be exactly {OTP_LENGTH} digits.",
-            "max_length": f"The verification code must be exactly {OTP_LENGTH} digits.",
         },
         **kwargs,
     )
@@ -535,6 +530,13 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                 raise serializers.ValidationError(
                     {"detail": "Please enter the verification code sent to your email."}
                 )
+
+            if len(str(otp)) != settings.MODEL.EMAIL_OTP.LENGTH:
+                raise serializers.ValidationError(
+                    {
+                        "detail": f"The verification code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits."
+                    }
+                )
             if not EmailOtp.is_otp_valid(otp, user, Purpose.TWO_FACTOR_AUTH):
                 raise serializers.ValidationError(
                     {
@@ -948,7 +950,7 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
         with transaction.atomic():
             self.user.set_password(validated_data["new_password"])
             self.user.save(update_fields=["password"])
-            
+
             # Log out every other device, keep this one
             _revoke_all_refresh_tokens(
                 self.user, exclude_token=validated_data["refresh"]
@@ -1019,6 +1021,13 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         user = self.context["request"].user
+
+        if len(str(attrs["new_email_otp"])) != settings.MODEL.EMAIL_OTP.LENGTH:
+            raise serializers.ValidationError(
+                {
+                    "detail": f"The verification code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits."
+                }
+            )
 
         pending = PendingEmailChange.objects.filter(user=user).first()
         if pending is None or not pending.new_email:
