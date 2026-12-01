@@ -937,6 +937,7 @@ def _is_email_taken(email, exclude_pk=None) -> bool:
 
 class RequestNewEmailSerializer(serializers.Serializer):
     new_email = _email_field()
+    password = _password_field(min_length=None)
     message = serializers.CharField(read_only=True)
 
     def validate_new_email(self, value):
@@ -954,6 +955,9 @@ class RequestNewEmailSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         attrs["user"] = self.context["request"].user
+
+        if not attrs["user"].check_password(attrs["password"]):
+            raise serializers.ValidationError({"detail": "Incorrect password."})
         return attrs
 
     def create(self, validated_data):
