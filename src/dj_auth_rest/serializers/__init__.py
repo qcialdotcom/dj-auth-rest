@@ -482,7 +482,10 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
         self.otp = None
 
         if validated_data["method"] == TwoFactorAuthType.EMAIL:
-            self.otp = EmailOtp.generate_otp(self.user, Purpose.TWO_FACTOR_AUTH)
+            try:
+                self.otp = EmailOtp.generate_otp(self.user, Purpose.TWO_FACTOR_AUTH)
+            except ValidationError as exc:
+                raise serializers.ValidationError(serializers.as_serializer_error(exc))
 
             return {
                 "message": "A verification code has been sent to your email address. Please check your inbox or spam folder.",
