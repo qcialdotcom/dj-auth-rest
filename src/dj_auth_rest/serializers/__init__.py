@@ -400,11 +400,29 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         try:
-            attrs["user"] = get_user_from_challenge_token(
+            user = get_user_from_challenge_token(
                 attrs["challenge_token"], TokenPurpose.TWO_FACTOR_AUTH
             )
         except ValidationError as exc:
             raise serializers.ValidationError(serializers.as_serializer_error(exc))
+
+        # Two-factor must be enabled
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
+        if not two_factor_auth.is_enabled:
+            raise serializers.ValidationError(
+                {"detail": "Two-factor authentication is not enabled."}
+            )
+
+        # Authenticator app (TOTP) must be set up to choose it
+        if (
+            attrs["method"] == TwoFactorAuthType.TOTP
+            and not two_factor_auth.is_totp_enabled
+        ):
+            raise serializers.ValidationError(
+                {"detail": "Authenticator app is not set up for this account."}
+            )
+
+        attrs["user"] = user
         return attrs
 
     def create(self, validated_data):
@@ -426,11 +444,18 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
 class VerifyTwoFactorSerializer(serializers.Serializer):
     challenge_token = _challenge_token_field()
     method = _two_factor_method_field()
-    otp = _otp_field()
+    otp = _otp_field(required=False, allow_blank=True, allow_null=True)
+    backup_code = serializers.CharField(
+        required=False, allow_blank=True, allow_null=True
+    )
     access_token = serializers.CharField(read_only=True)
     refresh_token = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        method = attrs["method"]
+        otp = attrs.get("otp")
+        backup_code = attrs.get("backup_code")
+
         try:
             user = get_user_from_challenge_token(
                 attrs["challenge_token"], TokenPurpose.TWO_FACTOR_AUTH
@@ -438,17 +463,49 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
         except ValidationError as exc:
             raise serializers.ValidationError(serializers.as_serializer_error(exc))
 
-        if attrs["method"] == TwoFactorAuthType.EMAIL:
-            is_valid = EmailOtp.is_otp_valid(
-                attrs["otp"], user, Purpose.TWO_FACTOR_AUTH
-            )
-        else:
-            is_valid = Totp.verify_totp_code(user, attrs["otp"])
-
-        if not is_valid:
+        # Two-factor must be enabled
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
+        if not two_factor_auth.is_enabled:
             raise serializers.ValidationError(
-                {"detail": "The otp is incorrect or has expired."}
+                {"detail": "Two-factor authentication is not enabled."}
             )
+
+        # Email method
+        if method == TwoFactorAuthType.EMAIL:
+            if not otp:
+                raise serializers.ValidationError(
+                    {"detail": "Please enter the verification code sent to your email."}
+                )
+            if not EmailOtp.is_otp_valid(otp, user, Purpose.TWO_FACTOR_AUTH):
+                raise serializers.ValidationError(
+                    {
+                        "detail": "The email verification code is incorrect or has expired."
+                    }
+                )
+
+        # Authenticator app (TOTP) method
+        elif method == TwoFactorAuthType.TOTP:
+            if not two_factor_auth.is_totp_enabled:
+                raise serializers.ValidationError(
+                    {"detail": "Authenticator app is not set up for this account."}
+                )
+            if not (otp or backup_code):
+                raise serializers.ValidationError(
+                    {
+                        "detail": "Please enter the verification code from your authenticator app or a backup code."
+                    }
+                )
+            if otp:
+                if not Totp.verify_totp_code(user, otp):
+                    raise serializers.ValidationError(
+                        {
+                            "detail": "The authenticator app code is incorrect or has expired."
+                        }
+                    )
+            elif not Totp.verify_backup_code(user, backup_code):
+                raise serializers.ValidationError(
+                    {"detail": "The backup code is incorrect or has already been used."}
+                )
 
         attrs["user"] = user
         return attrs

@@ -140,7 +140,7 @@ default_settings: dict[str, ObjDict] = {
     ),
     "THROTTLE_RATES": ObjDict(
         {
-            "EMAIL_SENDING": "1/minute",
+            "EMAIL_SENDING": "3/minute",
             "REGISTRATION": "30/minute",
             "AUTHENTICATION": "30/minute",
             "TWO_FACTOR_AUTH_MANAGEMENT": "30/minute",
