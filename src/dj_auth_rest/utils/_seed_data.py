@@ -13,6 +13,7 @@ from ..models import (
     BackupCode,
     DjAuthRestUser,
     EmailOtp,
+    PendingEmailChange,
     Purpose,
     SocialAccountLinked,
     SocialAccountProvider,
@@ -96,6 +97,12 @@ def _create_user(index: int) -> DjAuthRestUser:
 
 
 def _create_auth_data(user: DjAuthRestUser, index: int) -> None:
+    if index % 5 == 0:
+        PendingEmailChange.objects.create(
+            user=user,
+            new_email=f"pending{index}@{DUMMY_DOMAIN}",
+        )
+
     if index % 4 == 0:
         SocialAccountLinked.objects.create(
             user=user,

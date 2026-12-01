@@ -192,6 +192,14 @@ class PendingEmailChange(models.Model):
     new_email = models.EmailField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        permissions: ClassVar = [
+            (
+                "admin_action_force_delete_pending_email_changes",
+                "Can use admin action: force delete pending email changes",
+            ),
+        ]
+
     def __str__(self) -> str:
         return f"Email change for {self.user.email} -> {self.new_email}"
 

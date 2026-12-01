@@ -23,6 +23,7 @@ from .models import (
     BackupCode,
     DjAuthRestUser,
     EmailOtp,
+    PendingEmailChange,
     SocialAccountLinked,
     Totp,
     TwoFactorAuth,
@@ -564,6 +565,77 @@ class SocialAccountLinkedAdmin(admin.ModelAdmin):
             self.message_user(
                 request,
                 f"{done} social account link(s) force deleted.",
+                messages.SUCCESS,
+            )
+
+
+@admin.register(PendingEmailChange)
+class PendingEmailChangeAdmin(admin.ModelAdmin):
+    list_display = ("user", "new_email", "created_at")
+    search_fields = ("user__email", "new_email")
+    date_hierarchy = "created_at"
+    raw_id_fields = ("user",)
+    readonly_fields = ("user", "new_email", "created_at")
+    fields = ("user", "new_email", "created_at")
+    list_per_page = PAGE_SIZE
+    show_full_result_count = False
+    actions = ("force_delete_pending_email_changes",)
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
+        return super().get_queryset(request).select_related("user")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: PendingEmailChange | None = None
+    ) -> bool:
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_force_delete_pending_email_changes_permission(
+        self, request: HttpRequest
+    ) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_force_delete_pending_email_changes"
+        )
+
+    @admin.action(
+        permissions=["force_delete_pending_email_changes"],
+        description="Force delete selected pending email changes (use with caution)",
+    )
+    def force_delete_pending_email_changes(
+        self, request: HttpRequest, queryset: QuerySet
+    ):
+        """
+        Ask for confirmation, then delete the selected pending email changes.
+
+        The admin's own pending change is skipped.
+        """
+        selected = queryset.exclude(user=request.user).select_related("user")
+
+        if request.POST.get("confirm") != "yes":
+            return render(
+                request,
+                "dj_auth_rest/admin/force_delete_pendingemailchange_confirmation.html",
+                {
+                    "items": selected,
+                    "opts": self.model._meta,
+                    "title": "Confirm force delete",
+                },
+            )
+
+        done = 0
+        for item in selected:
+            item.delete()
+            done += 1
+
+        if done:
+            self.message_user(
+                request,
+                f"{done} pending email change(s) force deleted.",
                 messages.SUCCESS,
             )
 
