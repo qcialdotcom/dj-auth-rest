@@ -5,6 +5,8 @@ dj_auth_rest.utils._seed_data
 Private module for seeding dummy data for development and testing.
 """
 
+from datetime import timedelta
+
 import pyotp
 from django.contrib.auth.hashers import make_password
 from django.utils import timezone
@@ -104,20 +106,10 @@ def _create_auth_data(user: DjAuthRestUser, index: int) -> None:
         )
 
     if index % 4 == 0:
-        SocialAccountLinked.objects.create(
-            user=user,
-            provider=SocialAccountProvider.GOOGLE,
-            provider_user_id=f"google-{index}",
-            email_linked=user.email,
-        )
+        _create_social_account(user, index, SocialAccountProvider.GOOGLE)
 
     if index % 5 == 0:
-        SocialAccountLinked.objects.create(
-            user=user,
-            provider=SocialAccountProvider.GITHUB,
-            provider_user_id=f"github-{index}",
-            email_linked=user.email,
-        )
+        _create_social_account(user, index, SocialAccountProvider.GITHUB)
 
     if not user.is_email_verified:
         EmailOtp.objects.create(
@@ -134,6 +126,53 @@ def _create_auth_data(user: DjAuthRestUser, index: int) -> None:
         user=user,
         is_enabled=has_totp,
         default_method=TwoFactorAuthType.TOTP if has_totp else TwoFactorAuthType.EMAIL,
+    )
+
+
+def _create_social_account(
+    user: DjAuthRestUser, index: int, provider: SocialAccountProvider
+) -> None:
+    """
+    Create one linked social account with realistic provider data.
+
+    Google always returns a verified email. For GitHub, some accounts are
+    seeded with a private, unverified email (no email_linked) so the admin
+    and the auto-link logic can be tested against that case. Some accounts
+    have never logged in since linking (last_login_at is None).
+    """
+    is_google = provider == SocialAccountProvider.GOOGLE
+    has_private_email = not is_google and index % 10 == 5
+
+    if is_google:
+        extra_data = {
+            "name": f"{user.first_name} {user.last_name}",
+            "given_name": user.first_name,
+            "family_name": user.last_name,
+            "picture": f"https://{DUMMY_DOMAIN}/avatars/google-{index}.png",
+            "locale": "en",
+        }
+    else:
+        extra_data = {
+            "login": f"user{index}-gh",
+            "name": f"{user.first_name} {user.last_name}",
+            "avatar_url": f"https://{DUMMY_DOMAIN}/avatars/github-{index}.png",
+            "html_url": f"https://github.com/user{index}-gh",
+        }
+
+    has_logged_in = index % 3 != 2
+
+    SocialAccountLinked.objects.create(
+        user=user,
+        provider=provider,
+        provider_user_id=f"{provider.value}-{index}",
+        email_linked=None if has_private_email else user.email,
+        is_email_verified_by_provider=not has_private_email,
+        extra_data=extra_data,
+        last_login_at=(
+            timezone.now() - timedelta(days=index % 30, hours=index % 24)
+            if has_logged_in
+            else None
+        ),
     )
 
 

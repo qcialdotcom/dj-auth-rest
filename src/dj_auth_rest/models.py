@@ -435,57 +435,6 @@ class BackupCode(models.Model):
         return f"Backup code for {self.totp.user.get_username()} ({status})"
 
 
-class SocialAccountProvider(models.TextChoices):
-    GOOGLE = "google", "Google"
-    GITHUB = "github", "GitHub"
-    # more providers can be added in future
-
-
-class SocialAccountLinked(models.Model):
-    user = models.ForeignKey(
-        django_settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="social_accounts",
-    )
-    provider = models.CharField(max_length=20, choices=SocialAccountProvider.choices)
-    provider_user_id = models.CharField(max_length=255, db_index=True)
-    email_linked = models.EmailField(db_index=True)
-    linked_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        constraints: ClassVar = [
-            models.UniqueConstraint(
-                fields=["provider", "provider_user_id"],
-                name="unique_provider_account",
-            ),
-            models.UniqueConstraint(
-                fields=["user", "provider"],
-                name="unique_user_provider",
-            ),
-            models.UniqueConstraint(
-                fields=["provider", "email_linked"],
-                name="unique_provider_email",
-            ),
-        ]
-        permissions: ClassVar = [
-            (
-                "admin_action_force_delete_social_accounts",
-                "Can use admin action: force delete social accounts",
-            ),
-        ]
-
-    def clean(self) -> None:
-        self.email_linked = self.email_linked.lower().strip()
-        super().clean()
-
-    def save(self, *args: Any, **kwargs: Any) -> None:
-        self.full_clean()
-        super().save(*args, **kwargs)
-
-    def __str__(self) -> str:
-        return f"{self.user.email} - {self.provider}"
-
-
 class Purpose(models.TextChoices):
     EMAIL_VERIFICATION = "email_verification", "Email Verification"
     TWO_FACTOR_AUTH = "two_factor_auth", "Two-Factor Authentication"
@@ -641,3 +590,53 @@ class TwoFactorAuth(models.Model):
     def __str__(self) -> str:
         status = "enabled" if self.is_enabled else "disabled"
         return f"Two-Factor Authentication for {self.user.email} ({status})"
+
+
+class SocialAccountProvider(models.TextChoices):
+    GOOGLE = "google", "Google"
+    GITHUB = "github", "GitHub"
+    # FACEBOOK = "facebook", "Facebook"
+    # APPLE = "apple", "Apple"
+    # MICROSOFT = "microsoft", "Microsoft"
+    # more providers can be added in future
+
+
+class SocialAccountLinked(models.Model):
+    user = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="social_accounts",
+    )
+    provider = models.CharField(max_length=50, choices=SocialAccountProvider.choices)
+    provider_user_id = models.CharField(max_length=255)
+    email_linked = models.EmailField(null=True, blank=True, db_index=True)
+    is_email_verified_by_provider = models.BooleanField(default=False)
+    extra_data = models.JSONField(default=dict, blank=True)
+    linked_at = models.DateTimeField(auto_now_add=True)
+    last_login_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["provider", "provider_user_id"],
+                name="unique_provider_account",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "provider"],
+                name="unique_user_provider",
+            ),
+        ]
+        permissions: ClassVar = [
+            (
+                "admin_action_force_delete_social_accounts",
+                "Can use admin action: force delete social accounts",
+            ),
+        ]
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if self.email_linked:
+            self.email_linked = self.email_linked.lower().strip()
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.user.email} - {self.provider}"

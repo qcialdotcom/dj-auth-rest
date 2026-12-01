@@ -9,6 +9,7 @@ model that inherits from DjAuthRestUser, inherit this class and register
 it for your model.
 """
 
+import json
 from collections.abc import Callable
 from typing import Any
 
@@ -17,6 +18,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count, Exists, OuterRef, QuerySet
 from django.http import HttpRequest
 from django.shortcuts import render
+from django.utils.html import format_html
 
 from .configs import settings
 from .models import (
@@ -496,79 +498,6 @@ class BackupCodeAdmin(admin.ModelAdmin):
             )
 
 
-@admin.register(SocialAccountLinked)
-class SocialAccountLinkedAdmin(admin.ModelAdmin):
-    list_display = ("user", "provider", "email_linked", "linked_at")
-    list_filter = ("provider", "linked_at")
-    search_fields = ("user__email", "email_linked", "provider_user_id")
-    date_hierarchy = "linked_at"
-    raw_id_fields = ("user",)
-    readonly_fields = (
-        "linked_at",
-        "user",
-        "provider",
-        "provider_user_id",
-        "email_linked",
-    )
-    list_per_page = PAGE_SIZE
-    show_full_result_count = False
-    actions = ("force_delete_social_accounts",)
-
-    def get_queryset(self, request: HttpRequest) -> QuerySet:
-        return super().get_queryset(request).select_related("user")
-
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
-
-    def has_change_permission(
-        self, request: HttpRequest, obj: SocialAccountLinked | None = None
-    ) -> bool:
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
-
-    def has_force_delete_social_accounts_permission(self, request: HttpRequest) -> bool:
-        return request.user.has_perm(
-            f"{self.opts.app_label}.admin_action_force_delete_social_accounts"
-        )
-
-    @admin.action(
-        permissions=["force_delete_social_accounts"],
-        description="Force delete selected social accounts (use with caution)",
-    )
-    def force_delete_social_accounts(self, request: HttpRequest, queryset: QuerySet):
-        """
-        Ask for confirmation, then delete the selected social account links.
-
-        The admin's own social links are skipped.
-        """
-        selected = queryset.exclude(user=request.user).select_related("user")
-
-        if request.POST.get("confirm") != "yes":
-            return render(
-                request,
-                "dj_auth_rest/admin/force_delete_social_account_confirmation.html",
-                {
-                    "items": selected,
-                    "opts": self.model._meta,
-                    "title": "Confirm force delete",
-                },
-            )
-
-        done = 0
-        for item in selected:
-            item.delete()
-            done += 1
-
-        if done:
-            self.message_user(
-                request,
-                f"{done} social account link(s) force deleted.",
-                messages.SUCCESS,
-            )
-
-
 @admin.register(PendingEmailChange)
 class PendingEmailChangeAdmin(admin.ModelAdmin):
     list_display = ("user", "new_email", "created_at")
@@ -841,5 +770,113 @@ class TwoFactorAuthAdmin(admin.ModelAdmin):
             self.message_user(
                 request,
                 f"{done} two-factor setting(s) force deleted.",
+                messages.SUCCESS,
+            )
+
+
+@admin.register(SocialAccountLinked)
+class SocialAccountLinkedAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "provider",
+        "email_linked",
+        "is_email_verified_by_provider",
+        "linked_at",
+        "last_login_at",
+    )
+    list_filter = (
+        "provider",
+        "is_email_verified_by_provider",
+        "linked_at",
+        "last_login_at",
+    )
+    search_fields = ("user__email", "email_linked", "provider_user_id")
+    date_hierarchy = "linked_at"
+    raw_id_fields = ("user",)
+    fields = (
+        "user",
+        "provider",
+        "provider_user_id",
+        "email_linked",
+        "is_email_verified_by_provider",
+        "extra_data_pretty",
+        "linked_at",
+        "last_login_at",
+    )
+    readonly_fields = (
+        "user",
+        "provider",
+        "provider_user_id",
+        "email_linked",
+        "is_email_verified_by_provider",
+        "extra_data_pretty",
+        "linked_at",
+        "last_login_at",
+    )
+    list_per_page = PAGE_SIZE
+    show_full_result_count = False
+    actions = ("force_delete_social_accounts",)
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
+        return super().get_queryset(request).select_related("user")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: SocialAccountLinked | None = None
+    ) -> bool:
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Extra data")
+    def extra_data_pretty(self, obj: SocialAccountLinked) -> str:
+        """Show the provider's raw profile data as readable, escaped JSON."""
+        if not obj.extra_data:
+            return "-"
+        return format_html(
+            '<pre style="margin:0;white-space:pre-wrap;">{}</pre>',
+            json.dumps(obj.extra_data, indent=2, ensure_ascii=False, default=str),
+        )
+
+    def has_force_delete_social_accounts_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_force_delete_social_accounts"
+        )
+
+    @admin.action(
+        permissions=["force_delete_social_accounts"],
+        description="Force delete selected social accounts (use with caution)",
+    )
+    def force_delete_social_accounts(self, request: HttpRequest, queryset: QuerySet):
+        """
+        Ask for confirmation, then delete the selected social account links.
+
+        The admin's own social links are skipped.
+        """
+        selected = queryset.exclude(user=request.user).select_related("user")
+
+        if request.POST.get("confirm") != "yes":
+            return render(
+                request,
+                "dj_auth_rest/admin/force_delete_social_account_confirmation.html",
+                {
+                    "items": selected,
+                    "opts": self.model._meta,
+                    "title": "Confirm force delete",
+                },
+            )
+
+        done = 0
+        for item in selected:
+            item.delete()
+            done += 1
+
+        if done:
+            self.message_user(
+                request,
+                f"{done} social account link(s) force deleted.",
                 messages.SUCCESS,
             )
