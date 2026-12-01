@@ -140,9 +140,16 @@ def _challenge_token_field(**kwargs):
     )
 
 
-def _revoke_all_refresh_tokens(user):
-    """Blacklist every refresh token issued to `user` that isn't already blacklisted."""
+def _revoke_all_refresh_tokens(user, exclude_token=None):
+    """
+    Blacklist every refresh token issued to `user` that isn't already blacklisted.
+    If `exclude_token` (a RefreshToken) is given, that token is kept valid.
+    """
     tokens = OutstandingToken.objects.filter(user=user, blacklistedtoken__isnull=True)
+
+    if exclude_token is not None:
+        tokens = tokens.exclude(jti=exclude_token[jwt_settings.JTI_CLAIM])
+
     BlacklistedToken.objects.bulk_create(
         [BlacklistedToken(token=token) for token in tokens],
         ignore_conflicts=True,
@@ -725,6 +732,18 @@ class TotpCreateResponseSerializer(serializers.Serializer):
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
             raise serializers.ValidationError({"detail": "Incorrect password."})
+
+        two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
+
+        if not two_factor_auth.is_enabled:
+            raise serializers.ValidationError(
+                {"detail": "Two-factor authentication is not enabled"}
+            )
+
+        if two_factor_auth.is_totp_enabled:
+            raise serializers.ValidationError(
+                {"detail": "TOTP is already set up for this account."}
+            )
         attrs["user"] = user
         return attrs
 
@@ -889,6 +908,13 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
     old_password = _password_field(min_length=None)
     new_password = _password_field(validators=[validate_password])
     confirm_new_password = _password_field()
+    refresh_token = serializers.CharField(
+        write_only=True,
+        error_messages={
+            "required": "Refresh token is required to change your password.",
+            "blank": "Refresh token is required to change your password.",
+        },
+    )
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
@@ -904,7 +930,17 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
 
         validate_password(attrs["new_password"], user)
 
+        try:
+            refresh = RefreshToken(attrs["refresh_token"])
+        except TokenError:
+            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+
+        # The refresh token must belong to the logged-in user
+        if str(refresh[jwt_settings.USER_ID_CLAIM]) != str(user.pk):
+            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+
         attrs["user"] = user
+        attrs["refresh"] = refresh
         return attrs
 
     def create(self, validated_data):
@@ -912,7 +948,11 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
         with transaction.atomic():
             self.user.set_password(validated_data["new_password"])
             self.user.save(update_fields=["password"])
-            _revoke_all_refresh_tokens(self.user)
+            
+            # Log out every other device, keep this one
+            _revoke_all_refresh_tokens(
+                self.user, exclude_token=validated_data["refresh"]
+            )
         return {"message": "Your password has been changed successfully."}
 
 
@@ -1098,6 +1138,8 @@ class AccountDeletionRequestSerializer(serializers.Serializer):
     def create(self, validated_data):
         self.user = validated_data["user"]
         self.user.mark_as_delete()
+
+        _revoke_all_refresh_tokens(self.user)
         return {
             "message": f"Your account has been deleted. You can recover it within {settings.MODEL.USER.ACCOUNT_DELETION_RETENTION_DAYS} days."
         }
