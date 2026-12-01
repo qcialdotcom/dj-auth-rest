@@ -54,6 +54,30 @@ class DjAuthRestUser(AbstractUser):
 
     class Meta(AbstractUser.Meta):
         abstract = settings.MODEL.USER.ABSTRACT
+        permissions: ClassVar = [
+            (
+                "admin_action_verify_emails",
+                "Can use admin action: mark email as verified",
+            ),
+            ("admin_action_unban_users", "Can use admin action: unban users"),
+            (
+                "admin_action_soft_delete_users",
+                "Can use admin action: soft delete users",
+            ),
+            (
+                "admin_action_restore_users",
+                "Can use admin action: restore deleted users",
+            ),
+            ("admin_action_ban_users", "Can use admin action: ban users"),
+            (
+                "admin_action_hard_delete_users",
+                "Can use admin action: permanently delete users",
+            ),
+            (
+                "admin_action_force_delete_users",
+                "Can use admin action: force delete users",
+            ),
+        ]
 
     def clean(self) -> None:
         super().clean()
@@ -178,6 +202,18 @@ class Totp(models.Model):
     )
     secret_key = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        permissions: ClassVar = [
+            (
+                "admin_action_disable_authenticator_app",
+                "Can use admin action: disable authenticator app",
+            ),
+            (
+                "admin_action_force_delete_totp",
+                "Can use admin action: force delete authenticator apps",
+            ),
+        ]
 
     @staticmethod
     def generate_totp_secret() -> str:
@@ -355,6 +391,14 @@ class BackupCode(models.Model):
     is_used = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        permissions: ClassVar = [
+            (
+                "admin_action_force_delete_backup_codes",
+                "Can use admin action: force delete backup codes",
+            ),
+        ]
+
     def clean(self) -> None:
         max_codes = settings.MODEL.TOTP.MAX_BACKUP_CODES
 
@@ -415,6 +459,12 @@ class SocialAccountLinked(models.Model):
                 name="unique_provider_email",
             ),
         ]
+        permissions: ClassVar = [
+            (
+                "admin_action_force_delete_social_accounts",
+                "Can use admin action: force delete social accounts",
+            ),
+        ]
 
     def clean(self) -> None:
         self.email_linked = self.email_linked.lower().strip()
@@ -448,6 +498,16 @@ class EmailOtp(models.Model):
     class Meta:
         indexes: ClassVar = [
             models.Index(fields=["user", "purpose", "-created_at"]),
+        ]
+        permissions: ClassVar = [
+            (
+                "admin_action_mark_as_used",
+                "Can use admin action: mark email OTPs as used",
+            ),
+            (
+                "admin_action_force_delete_email_otps",
+                "Can use admin action: force delete email OTPs",
+            ),
         ]
 
     @property
@@ -549,6 +609,22 @@ class TwoFactorAuth(models.Model):
         default=TwoFactorAuthType.EMAIL,
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        permissions: ClassVar = [
+            (
+                "admin_action_enable_two_factor",
+                "Can use admin action: enable two-factor auth",
+            ),
+            (
+                "admin_action_disable_two_factor",
+                "Can use admin action: disable two-factor auth",
+            ),
+            (
+                "admin_action_force_delete_two_factor",
+                "Can use admin action: force delete two-factor settings",
+            ),
+        ]
 
     @property
     def is_totp_enabled(self) -> bool:

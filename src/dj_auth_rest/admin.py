@@ -192,17 +192,39 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
         if done:
             self.message_user(request, f"{done} user(s) {done_text}.", messages.SUCCESS)
 
-    @admin.action(description="Mark email as verified for selected users")
+    def has_verify_emails_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_verify_emails"
+        )
+
+    @admin.action(
+        permissions=["verify_emails"],
+        description="Mark email as verified for selected users",
+    )
     def verify_emails(self, request: HttpRequest, queryset: QuerySet) -> None:
         self._apply(
             request, queryset, lambda user: user.mark_email_verified(), "email verified"
         )
 
-    @admin.action(description="Unban selected users")
+    def has_unban_users_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(f"{self.opts.app_label}.admin_action_unban_users")
+
+    @admin.action(
+        permissions=["unban_users"],
+        description="Unban selected users",
+    )
     def unban_users(self, request: HttpRequest, queryset: QuerySet) -> None:
         self._apply(request, queryset, lambda user: user.unban(), "unbanned")
 
-    @admin.action(description="Soft delete selected users")
+    def has_soft_delete_users_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_soft_delete_users"
+        )
+
+    @admin.action(
+        permissions=["soft_delete_users"],
+        description="Soft delete selected users",
+    )
     def soft_delete_users(self, request: HttpRequest, queryset: QuerySet) -> None:
         self._apply(
             request,
@@ -211,7 +233,15 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
             "marked as deleted",
         )
 
-    @admin.action(description="Restore selected deleted users")
+    def has_restore_users_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_restore_users"
+        )
+
+    @admin.action(
+        permissions=["restore_users"],
+        description="Restore selected deleted users",
+    )
     def restore_users(self, request: HttpRequest, queryset: QuerySet) -> None:
         self._apply(
             request,
@@ -220,7 +250,13 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
             "restored",
         )
 
-    @admin.action(description="Ban selected users")
+    def has_ban_users_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(f"{self.opts.app_label}.admin_action_ban_users")
+
+    @admin.action(
+        permissions=["ban_users"],
+        description="Ban selected users",
+    )
     def ban_users(self, request: HttpRequest, queryset: QuerySet) -> None:
         self._apply(
             request,
@@ -229,8 +265,14 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
             "banned",
         )
 
+    def has_hard_delete_users_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_hard_delete_users"
+        )
+
     @admin.action(
-        description="Permanently delete selected users (after recovery period)"
+        permissions=["hard_delete_users"],
+        description="Permanently delete selected users (after recovery period)",
     )
     def hard_delete_users(self, request: HttpRequest, queryset: QuerySet) -> None:
         self._apply(
@@ -240,7 +282,15 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
             "permanently deleted",
         )
 
-    @admin.action(description="Force delete selected users (use with caution)")
+    def has_force_delete_users_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_force_delete_users"
+        )
+
+    @admin.action(
+        permissions=["force_delete_users"],
+        description="Force delete selected users (use with caution)",
+    )
     def force_delete_users(self, request: HttpRequest, queryset: QuerySet) -> None:
         """
         Ask the admin to confirm before force deleting users.
@@ -306,7 +356,15 @@ class TotpAdmin(admin.ModelAdmin):
     def backup_codes_count(self, obj: Totp) -> int:
         return obj.codes_count
 
-    @admin.action(description="Disable authenticator app for selected users")
+    def has_disable_authenticator_app_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_disable_authenticator_app"
+        )
+
+    @admin.action(
+        permissions=["disable_authenticator_app"],
+        description="Disable authenticator app for selected users",
+    )
     def disable_authenticator_app(
         self, request: HttpRequest, queryset: QuerySet
     ) -> None:
@@ -324,8 +382,14 @@ class TotpAdmin(admin.ModelAdmin):
                 request, f"{done} authenticator app(s) disabled.", messages.SUCCESS
             )
 
+    def has_force_delete_totp_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_force_delete_totp"
+        )
+
     @admin.action(
-        description="Force delete selected authenticator apps (use with caution)"
+        permissions=["force_delete_totp"],
+        description="Force delete selected authenticator apps (use with caution)",
     )
     def force_delete_totp(self, request: HttpRequest, queryset: QuerySet):
         """
@@ -390,7 +454,15 @@ class BackupCodeAdmin(admin.ModelAdmin):
     def user_email(self, obj: BackupCode) -> str:
         return obj.totp.user.email
 
-    @admin.action(description="Force delete selected backup codes (use with caution)")
+    def has_force_delete_backup_codes_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_force_delete_backup_codes"
+        )
+
+    @admin.action(
+        permissions=["force_delete_backup_codes"],
+        description="Force delete selected backup codes (use with caution)",
+    )
     def force_delete_backup_codes(self, request: HttpRequest, queryset: QuerySet):
         """
         Ask for confirmation, then delete the selected backup codes.
@@ -455,8 +527,14 @@ class SocialAccountLinkedAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
+    def has_force_delete_social_accounts_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_force_delete_social_accounts"
+        )
+
     @admin.action(
-        description="Force delete selected social accounts (use with caution)"
+        permissions=["force_delete_social_accounts"],
+        description="Force delete selected social accounts (use with caution)",
     )
     def force_delete_social_accounts(self, request: HttpRequest, queryset: QuerySet):
         """
@@ -526,14 +604,28 @@ class EmailOtpAdmin(admin.ModelAdmin):
     def expired_flag(self, obj: EmailOtp) -> bool:
         return obj.is_expired
 
-    @admin.action(description="Mark selected codes as used")
+    def has_mark_as_used_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(f"{self.opts.app_label}.admin_action_mark_as_used")
+
+    @admin.action(
+        permissions=["mark_as_used"],
+        description="Mark selected codes as used",
+    )
     def mark_as_used(self, request: HttpRequest, queryset: QuerySet) -> None:
         updated = queryset.update(is_used=True)
         self.message_user(
             request, f"{updated} code(s) marked as used.", messages.SUCCESS
         )
 
-    @admin.action(description="Force delete selected email OTPs (use with caution)")
+    def has_force_delete_email_otps_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_force_delete_email_otps"
+        )
+
+    @admin.action(
+        permissions=["force_delete_email_otps"],
+        description="Force delete selected email OTPs (use with caution)",
+    )
     def force_delete_email_otps(self, request: HttpRequest, queryset: QuerySet):
         """
         Ask for confirmation, then delete the selected email OTP records.
@@ -614,18 +706,40 @@ class TwoFactorAuthAdmin(admin.ModelAdmin):
     def totp_enabled_flag(self, obj: TwoFactorAuth) -> bool:
         return obj.totp_enabled
 
-    @admin.action(description="Enable two-factor auth for selected users")
+    def has_enable_two_factor_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_enable_two_factor"
+        )
+
+    @admin.action(
+        permissions=["enable_two_factor"],
+        description="Enable two-factor auth for selected users",
+    )
     def enable_two_factor(self, request: HttpRequest, queryset: QuerySet) -> None:
         updated = queryset.update(is_enabled=True)
         self.message_user(request, f"{updated} user(s) updated.", messages.SUCCESS)
 
-    @admin.action(description="Disable two-factor auth for selected users")
+    def has_disable_two_factor_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_disable_two_factor"
+        )
+
+    @admin.action(
+        permissions=["disable_two_factor"],
+        description="Disable two-factor auth for selected users",
+    )
     def disable_two_factor(self, request: HttpRequest, queryset: QuerySet) -> None:
         updated = queryset.update(is_enabled=False)
         self.message_user(request, f"{updated} user(s) updated.", messages.SUCCESS)
 
+    def has_force_delete_two_factor_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_force_delete_two_factor"
+        )
+
     @admin.action(
-        description="Force delete selected two-factor settings (use with caution)"
+        permissions=["force_delete_two_factor"],
+        description="Force delete selected two-factor settings (use with caution)",
     )
     def force_delete_two_factor(self, request: HttpRequest, queryset: QuerySet):
         """
