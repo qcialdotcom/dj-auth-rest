@@ -161,6 +161,32 @@ def _two_factor_method_field():
     )
 
 
+def _ensure_user_can_log_in(user):
+    """Raise a clear error if the account is not allowed to log in."""
+    if user.is_banned:
+        raise serializers.ValidationError(
+            {"detail": "This account has been banned. Please contact support."}
+        )
+    if user.is_deleted:
+        raise serializers.ValidationError(
+            {
+                "detail": "This account is marked for deletion. Please recover your account before logging in."
+            }
+        )
+    if not user.is_email_verified:
+        raise serializers.ValidationError(
+            {
+                "detail": "Please verify your email address before logging in. If you haven't received the verification email, please check your spam folder or request a new one."
+            }
+        )
+    if not user.is_active:
+        raise serializers.ValidationError(
+            {
+                "detail": "This account is inactive. Please contact support for assistance."
+            }
+        )
+
+
 class PasswordConfirmationMixin:
     """Checks that `password_field` matches `confirm_password_field`."""
 
@@ -250,7 +276,7 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
 class VerifyEmailSerializer(serializers.Serializer):
     uid = _uid_field()
     token = _token_field()
-    password = _password_field(validators=[validate_password])
+    password = _password_field(min_length=None)
 
     access_token = serializers.CharField(read_only=True)
     refresh_token = serializers.CharField(read_only=True)
@@ -276,6 +302,18 @@ class VerifyEmailSerializer(serializers.Serializer):
                 {"detail": "This email is already verified."}
             )
 
+        if user.is_banned:
+            raise serializers.ValidationError(
+                {"detail": "This account has been banned. Please contact support."}
+            )
+
+        if user.is_deleted:
+            raise serializers.ValidationError(
+                {
+                    "detail": "This account is marked for deletion. Please recover your account before verifying your email."
+                }
+            )
+
         attrs["user"] = user
         return attrs
 
@@ -283,7 +321,6 @@ class VerifyEmailSerializer(serializers.Serializer):
         user = validated_data["user"]
         user.mark_email_verified()
 
-        # banned or deleted: verified, but no tokens
         if not user.is_active:
             return {}
 
@@ -335,17 +372,26 @@ class LoginSerializer(serializers.Serializer):
     refresh_token = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        # if user.active is False, authenticate() will return None,
+        # That's why we need to check the user manually and raise a clear error.
         user = authenticate(
             request=self.context.get("request"),
             email=attrs["email"].lower().strip(),
             password=attrs["password"],
         )
         if user is None:
-            raise serializers.ValidationError({"detail": "Invalid email or password."})
-        if not user.is_email_verified:
-            raise serializers.ValidationError(
-                {"detail": "Please verify your email address before logging in."}
-            )
+            user_model = get_user_model()
+            email_field = user_model.get_email_field_name()
+            candidate = user_model._default_manager.filter(
+                **{f"{email_field}__iexact": attrs["email"].lower().strip()}
+            ).first()
+            if candidate is None or not candidate.check_password(attrs["password"]):
+                raise serializers.ValidationError(
+                    {"detail": "Invalid email or password."}
+                )
+            user = candidate
+
+        _ensure_user_can_log_in(user)
 
         attrs["user"] = user
         return attrs
@@ -410,6 +456,8 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
         except ValidationError as exc:
             raise serializers.ValidationError(serializers.as_serializer_error(exc))
 
+        _ensure_user_can_log_in(user)
+
         # Two-factor must be enabled
         two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
         if not two_factor_auth.is_enabled:
@@ -466,6 +514,8 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
             )
         except ValidationError as exc:
             raise serializers.ValidationError(serializers.as_serializer_error(exc))
+
+        _ensure_user_can_log_in(user)
 
         # Two-factor must be enabled
         two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
