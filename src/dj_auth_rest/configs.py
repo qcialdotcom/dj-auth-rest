@@ -79,8 +79,6 @@ default_settings: dict[str, ObjDict] = {
                 {
                     "ABSTRACT": False,
                     "ACCOUNT_DELETION_RETENTION_DAYS": 60,
-                    "IS_USERNAME_REQUIRED": True,
-                    "USERNAME_FIELD": "email",
                     "USERNAME_VALIDATOR_REGEX": r"[a-z][a-z0-9_-]*",
                 }
             ),

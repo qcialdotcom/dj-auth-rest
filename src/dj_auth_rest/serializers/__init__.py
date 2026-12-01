@@ -221,8 +221,6 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
     username = serializers.CharField(
         write_only=True,
         max_length=150,
-        required=settings.MODEL.USER.IS_USERNAME_REQUIRED,
-        allow_blank=not settings.MODEL.USER.IS_USERNAME_REQUIRED,
         validators=[validate_username_format],
         error_messages={
             "required": "Please choose a username.",

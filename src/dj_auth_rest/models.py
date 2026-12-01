@@ -40,17 +40,9 @@ class DjAuthRestUser(AbstractUser):
 
     is_banned = models.BooleanField(default=False, db_index=True)
 
-    USERNAME_FIELD = settings.MODEL.USER.USERNAME_FIELD
+    USERNAME_FIELD = "email"
 
-    REQUIRED_FIELDS: ClassVar[list[str]] = [
-        field
-        for field in (
-            ["username", "email"]
-            if settings.MODEL.USER.IS_USERNAME_REQUIRED
-            else ["email"]
-        )
-        if field != settings.MODEL.USER.USERNAME_FIELD
-    ]
+    REQUIRED_FIELDS: ClassVar[list[str]] = ["username"]
 
     class Meta(AbstractUser.Meta):
         abstract = settings.MODEL.USER.ABSTRACT
