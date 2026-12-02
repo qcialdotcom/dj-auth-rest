@@ -5,6 +5,8 @@ dj_auth_rest.permissions
 Permissions for dj_auth_rest.
 """
 
+from typing import ClassVar
+
 from rest_framework import permissions
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import SAFE_METHODS
@@ -21,7 +23,12 @@ class UnauthenticatedOnly(permissions.AllowAny):
     Logged-in users (including admins) are rejected.
     """
 
-    message = "You are already signed in."
+    message: ClassVar = {
+        "detail": {
+            "user_message": "You are already logged in.",
+            "developer_message": "ALREADY_AUTHENTICATED: This action is only for logged-out users. Send the user to the home screen.",
+        }
+    }
 
     def has_permission(self, request, view):
         for authenticator_class in api_settings.DEFAULT_AUTHENTICATION_CLASSES:
@@ -39,6 +46,13 @@ class CurrentUserOnly(permissions.IsAuthenticated):
     Admins get no special access.
     """
 
+    message: ClassVar = {
+        "detail": {
+            "user_message": "You do not have permission to do this.",
+            "developer_message": "PERMISSION_DENIED: Only the owner can access this resource.",
+        }
+    }
+
     def has_object_permission(self, request, view, obj):
         return _is_same_user(request.user, obj)
 
@@ -48,6 +62,13 @@ class CurrentUserOrAuthenticatedReadOnly(permissions.IsAuthenticated):
     Any authenticated user can read.
     Only the object's owner can edit. Admins get no special access.
     """
+
+    message: ClassVar = {
+        "detail": {
+            "user_message": "You do not have permission to do this.",
+            "developer_message": "PERMISSION_DENIED: Only the owner can edit this resource.",
+        }
+    }
 
     def has_object_permission(self, request, view, obj):
         if request.method in SAFE_METHODS:
@@ -60,6 +81,13 @@ class CurrentUserOrPublicReadOnly(permissions.BasePermission):
     Anyone can read, including unauthenticated users.
     Only the object's owner can edit. Admins get no special access.
     """
+
+    message: ClassVar = {
+        "detail": {
+            "user_message": "You do not have permission to do this.",
+            "developer_message": "PERMISSION_DENIED: Only the owner can edit this resource.",
+        }
+    }
 
     def has_permission(self, request, view):
         if request.method in SAFE_METHODS:

@@ -89,7 +89,10 @@ class DjAuthRestUser(AbstractUser):
             if username_taken:
                 raise ValidationError(
                     {
-                        "detail": "This username is already taken. Please choose a different one."
+                        "detail": {
+                            "user_message": "This username is already taken. Please choose a different one.",
+                            "developer_message": "USERNAME_TAKEN: Ask the user to enter a different username.",
+                        }
                     }
                 )
 
@@ -132,14 +135,20 @@ class DjAuthRestUser(AbstractUser):
         if not self.is_deleted or not self.deleted_at:
             raise ValidationError(
                 {
-                    "detail": "This account is not marked as deleted, so there is nothing to restore."
+                    "detail": {
+                        "user_message": "This account is not deleted, so there is nothing to bring back.",
+                        "developer_message": "ACCOUNT_NOT_DELETED: Do not call restore for this account.",
+                    }
                 }
             )
 
         if not self.is_eligible_for_recovery():
             raise ValidationError(
                 {
-                    "detail": "This account can no longer be recovered because the recovery period has ended."
+                    "detail": {
+                        "user_message": "This account cannot be brought back because recovery time is over. Soon it will be permanently deleted. Then you can create a new account with the same email.",
+                        "developer_message": "RECOVERY_PERIOD_ENDED: Show that recovery is no longer possible.",
+                    }
                 }
             )
 
@@ -155,17 +164,23 @@ class DjAuthRestUser(AbstractUser):
         self.save()
 
     def hard_delete(self) -> None:
-        if not self.is_deleted or not self.deleted_at:
+        if not self.is_deleted and not self.deleted_at:
             raise ValidationError(
                 {
-                    "detail": "This account is not marked as deleted, so it cannot be permanently removed."
+                    "detail": {
+                        "user_message": "This account has not been deleted, so it cannot be removed for good.",
+                        "developer_message": "ACCOUNT_NOT_DELETED: The account is not soft deleted. Do not call hard delete for it.",
+                    }
                 }
             )
 
         if self.is_eligible_for_recovery():
             raise ValidationError(
                 {
-                    "detail": "This account cannot be permanently deleted yet because its recovery period is still active."
+                    "detail": {
+                        "user_message": "This account can still be recovered, so it cannot be deleted for good yet. Please try again after the recovery time is over.",
+                        "developer_message": "RECOVERY_PERIOD_ACTIVE: The account is still recoverable. Try again after the recovery period ends.",
+                    }
                 }
             )
 
@@ -228,7 +243,10 @@ class Totp(models.Model):
                 if existing.backup_codes.exists():
                     raise ValidationError(
                         {
-                            "detail": "An authenticator app is already enabled on this account. Disable it before setting up a new one."
+                            "detail": {
+                                "user_message": "An authenticator app is already turned on. Please turn it off before you set up a new one.",
+                                "developer_message": "TOTP_ALREADY_ENABLED: Ask the user to disable it first.",
+                            }
                         }
                     )
 
@@ -241,7 +259,10 @@ class Totp(models.Model):
             except IntegrityError:
                 raise ValidationError(
                     {
-                        "detail": "An authenticator app setup already exists for this account."
+                        "detail": {
+                            "user_message": "A setup is already in progress. Please try again.",
+                            "developer_message": "TOTP_SETUP_EXISTS: Retry or restart the setup.",
+                        }
                     }
                 )
 
@@ -255,7 +276,12 @@ class Totp(models.Model):
         totp = cls.objects.filter(user=user).first()
         if not totp:
             raise ValidationError(
-                {"detail": "No authenticator app is set up for this account."}
+                {
+                    "detail": {
+                        "user_message": "No authenticator app is set up for this account.",
+                        "developer_message": "TOTP_NOT_SET_UP: Show the setup screen.",
+                    }
+                }
             )
 
         return totp
@@ -267,8 +293,10 @@ class Totp(models.Model):
             return False
 
         try:
+            # Return False (same as a wrong code) if the secret cannot be decrypted.
+            # A different error here would show an attacker that the stored secret is broken.
             secret = decrypt(totp.secret_key)
-        except ValueError:
+        except ValidationError:
             return False
 
         return pyotp.TOTP(secret).verify(str(input_code), valid_window=0)
@@ -283,21 +311,30 @@ class Totp(models.Model):
             if not totp:
                 raise ValidationError(
                     {
-                        "detail": "Authenticator setup has not been started for this account."
+                        "detail": {
+                            "user_message": "You have not started the setup yet. Please start it first.",
+                            "developer_message": "TOTP_SETUP_NOT_STARTED: Call the setup step first.",
+                        }
                     }
                 )
 
             if BackupCode.objects.filter(totp=totp).exists():
                 raise ValidationError(
                     {
-                        "detail": "Authenticator setup is already complete and backup codes have already been issued."
+                        "detail": {
+                            "user_message": "The setup is already finished.",
+                            "developer_message": "TOTP_SETUP_ALREADY_COMPLETE: Do not call confirm again.",
+                        }
                     }
                 )
 
             if not cls.verify_totp_code(user, input_code):
                 raise ValidationError(
                     {
-                        "detail": "The code is incorrect or has expired. Please check your authenticator app and try again."
+                        "detail": {
+                            "user_message": "This code is wrong or too old. Please check your app and try again.",
+                            "developer_message": "TOTP_CODE_INVALID: Ask the user to enter a new code.",
+                        }
                     }
                 )
 
@@ -310,7 +347,10 @@ class Totp(models.Model):
             if not totp:
                 raise ValidationError(
                     {
-                        "detail": "No authenticator app is set up for this account, so there is nothing to disable."
+                        "detail": {
+                            "user_message": "No authenticator app is set up, so there is nothing to turn off.",
+                            "developer_message": "TOTP_NOT_SET_UP: Do not call disable for this user.",
+                        }
                     }
                 )
 
@@ -371,7 +411,10 @@ class Totp(models.Model):
             if not totp:
                 raise ValidationError(
                     {
-                        "detail": "No authenticator app is set up for this account, so backup codes cannot be regenerated."
+                        "detail": {
+                            "user_message": "No authenticator app is set up, so new backup codes cannot be made.",
+                            "developer_message": "TOTP_NOT_SET_UP: Do not call rotate for this user.",
+                        }
                     }
                 )
 
@@ -407,7 +450,14 @@ class BackupCode(models.Model):
                 pk=self.pk
             )
             if other_codes.count() >= max_codes:
-                raise ValidationError(f"You can have at most {max_codes} backup codes.")
+                raise ValidationError(
+                    {
+                        "detail": {
+                            "user_message": f"You cannot have more than {max_codes} backup codes.",
+                            "developer_message": "BACKUP_CODE_LIMIT_REACHED: Do not create more backup codes.",
+                        }
+                    }
+                )
 
         super().clean()
 
@@ -493,10 +543,13 @@ class EmailOtp(models.Model):
                 elapsed = (timezone.now() - latest_otp.created_at).total_seconds()
 
                 if elapsed < cooldown:
+                    wait_seconds = int(cooldown - elapsed)
                     raise ValidationError(
                         {
-                            "detail": f"A code was sent recently. "
-                            f"Please wait {int(cooldown - elapsed)} seconds before requesting a new one."
+                            "detail": {
+                                "user_message": f"A code was sent a short time ago. Please wait {wait_seconds} seconds and try again.",
+                                "developer_message": f"OTP_COOLDOWN_ACTIVE: Wait {wait_seconds} seconds before asking for a new code.",
+                            }
                         }
                     )
 

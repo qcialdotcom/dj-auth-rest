@@ -6,7 +6,7 @@ Fernet-based encryption helpers for dj-auth-rest.
 """
 
 from cryptography.fernet import Fernet, InvalidToken
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 
 
 def generate_encryption_key() -> str:
@@ -49,8 +49,15 @@ def encrypt(value: str) -> str:
 
 
 def decrypt(token: str) -> str:
-    """Decrypt a Fernet token; raise ``ValueError`` if it is invalid or tampered."""
+    """Decrypt a Fernet token; raise ``ValidationError`` if it is invalid or tampered."""
     try:
         return _get_fernet().decrypt(token.encode()).decode()
-    except InvalidToken as exc:
-        raise ValueError("Invalid or corrupted encryption token.") from exc
+    except (InvalidToken, ValueError, TypeError, AttributeError) as exc:
+        raise ValidationError(
+            {
+                "detail": {
+                    "user_message": "Something went wrong. Please start again.",
+                    "developer_message": "TOKEN_INVALID: Restart the flow from the first step.",
+                }
+            }
+        ) from exc

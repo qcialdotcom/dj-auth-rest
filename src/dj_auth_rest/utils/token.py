@@ -39,12 +39,22 @@ def get_user_id_from_challenge_token(token: str, purpose: str) -> str:
 
     except signing.SignatureExpired as exc:
         raise ValidationError(
-            {"detail": "Your verification session has expired. Please start again."}
+            {
+                "detail": {
+                    "user_message": "Your time is over. Please start again.",
+                    "developer_message": "TOKEN_EXPIRED: Restart the flow from the first step.",
+                }
+            }
         ) from exc
 
     except (signing.BadSignature, KeyError, TypeError) as exc:
         raise ValidationError(
-            {"detail": "Your verification session is invalid. Please start again."}
+            {
+                "detail": {
+                    "user_message": "Something went wrong. Please start again.",
+                    "developer_message": "TOKEN_INVALID: Restart the flow from the first step.",
+                }
+            }
         ) from exc
 
 
@@ -56,7 +66,10 @@ def get_user_from_challenge_token(token: str, purpose: str) -> AbstractBaseUser:
     except get_user_model().DoesNotExist as exc:
         raise ValidationError(
             {
-                "detail": "We couldn't find an account for this verification session. Please start again."
+                "detail": {
+                    "user_message": "Something went wrong. Please start again.",
+                    "developer_message": "TOKEN_INVALID: Restart the flow from the first step.",
+                }
             }
         ) from exc
 
@@ -65,7 +78,14 @@ def issue_social_auth_token(purpose: str, provider: SocialAccountProvider | str)
     try:
         provider = SocialAccountProvider(provider)
     except ValueError as exc:
-        raise ValidationError({"detail": "Unsupported social provider."}) from exc
+        raise ValidationError(
+            {
+                "detail": {
+                    "user_message": "This sign-in method is not available. Please try another way.",
+                    "developer_message": "PROVIDER_NOT_AVAILABLE: Use a provider your app supports.",
+                }
+            }
+        ) from exc
 
     return signing.dumps(
         {"purpose": purpose, "provider": provider.value},
@@ -88,10 +108,20 @@ def verify_social_auth_token(token: str, purpose: str) -> SocialAccountProvider:
 
     except signing.SignatureExpired as exc:
         raise ValidationError(
-            {"detail": "Your verification session has expired. Please start again."}
+            {
+                "detail": {
+                    "user_message": "Your time is over. Please start again.",
+                    "developer_message": "TOKEN_EXPIRED: Restart the flow from the first step.",
+                }
+            }
         ) from exc
 
     except (signing.BadSignature, KeyError, TypeError, ValueError) as exc:
         raise ValidationError(
-            {"detail": "Your verification session is invalid. Please start again."}
+            {
+                "detail": {
+                    "user_message": "Something went wrong. Please start again.",
+                    "developer_message": "TOKEN_INVALID: Restart the flow from the first step.",
+                }
+            }
         ) from exc

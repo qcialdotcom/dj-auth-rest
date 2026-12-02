@@ -167,24 +167,38 @@ def _ensure_user_can_log_in(user):
     """Raise a clear error if the account is not allowed to log in."""
     if user.is_banned:
         raise serializers.ValidationError(
-            {"detail": "This account has been banned. Please contact support."}
+            {
+                "detail": {
+                    "user_message": "This account has been banned. Please contact support.",
+                    "developer_message": "ACCOUNT_BANNED: Show a message and ask the user to contact support.",
+                }
+            }
         )
     if user.is_deleted:
         raise serializers.ValidationError(
             {
-                "detail": "This account is marked for deletion. Please recover your account before logging in."
+                "detail": {
+                    "user_message": "This account is marked for deletion. Please recover your account before logging in.",
+                    "developer_message": "ACCOUNT_DELETED: Send the user to the account recovery screen.",
+                }
             }
         )
     if not user.is_email_verified:
         raise serializers.ValidationError(
             {
-                "detail": "Please verify your email address before logging in. If you haven't received the verification email, please check your spam folder or request a new one."
+                "detail": {
+                    "user_message": "Please verify your email address before logging in. If you did not get the email, check your spam folder or ask for a new one.",
+                    "developer_message": "EMAIL_NOT_VERIFIED: Show the option to send the verification email again.",
+                }
             }
         )
     if not user.is_active:
         raise serializers.ValidationError(
             {
-                "detail": "This account is inactive. Please contact support for assistance."
+                "detail": {
+                    "user_message": "This account is not active. Please contact support for help.",
+                    "developer_message": "ACCOUNT_INACTIVE: Show a message and ask the user to contact support.",
+                }
             }
         )
 
@@ -199,7 +213,10 @@ class PasswordConfirmationMixin:
         if attrs[self.password_field] != attrs[self.confirm_password_field]:
             raise serializers.ValidationError(
                 {
-                    "detail": "The passwords you entered do not match. Please type the same password in both fields."
+                    "detail": {
+                        "user_message": "The two passwords are not the same. Please type the same password in both boxes.",
+                        "developer_message": "PASSWORDS_DO_NOT_MATCH: Ask the user to enter the same password in both fields.",
+                    }
                 }
             )
         return super().validate(attrs)
@@ -242,7 +259,12 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
             **{f"{email_field}__iexact": value}
         ).exists():
             raise serializers.ValidationError(
-                {"detail": "This email is already registered."}
+                {
+                    "detail": {
+                        "user_message": "This email is already in use. Please use a different email or log in.",
+                        "developer_message": "EMAIL_ALREADY_REGISTERED: Ask the user to use a different email or log in.",
+                    }
+                }
             )
         return value
 
@@ -253,7 +275,10 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
         if user_model._default_manager.filter(username__iexact=value).exists():
             raise serializers.ValidationError(
                 {
-                    "detail": "This username is already taken. Please choose a different one."
+                    "detail": {
+                        "user_message": "This username is already taken. Please choose a different one.",
+                        "developer_message": "USERNAME_TAKEN: Ask the user to enter a different username.",
+                    }
                 }
             )
         return value
@@ -292,25 +317,50 @@ class VerifyEmailSerializer(serializers.Serializer):
             user, attrs["token"]
         ):
             raise serializers.ValidationError(
-                {"detail": "This verification link is invalid or has expired."}
+                {
+                    "detail": {
+                        "user_message": "This verification link is not valid or has expired. Please ask for a new one.",
+                        "developer_message": "VERIFICATION_LINK_INVALID: Show the option to send the verification email again.",
+                    }
+                }
             )
         if not user.check_password(attrs["password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                    }
+                }
+            )
 
         if user.is_email_verified:
             raise serializers.ValidationError(
-                {"detail": "This email is already verified."}
+                {
+                    "detail": {
+                        "user_message": "This email is already verified. You can log in.",
+                        "developer_message": "EMAIL_ALREADY_VERIFIED: Send the user to the login screen.",
+                    }
+                }
             )
 
         if user.is_banned:
             raise serializers.ValidationError(
-                {"detail": "This account has been banned. Please contact support."}
+                {
+                    "detail": {
+                        "user_message": "This account has been banned. Please contact support.",
+                        "developer_message": "ACCOUNT_BANNED: Show a message and ask the user to contact support.",
+                    }
+                }
             )
 
         if user.is_deleted:
             raise serializers.ValidationError(
                 {
-                    "detail": "This account is marked for deletion. Please recover your account before verifying your email."
+                    "detail": {
+                        "user_message": "This account is marked for deletion. Please recover your account before verifying your email.",
+                        "developer_message": "ACCOUNT_DELETED: Send the user to the account recovery screen.",
+                    }
                 }
             )
 
@@ -344,7 +394,12 @@ class ResendVerificationEmailSerializer(serializers.Serializer):
 
         if user is not None and user.is_email_verified:
             raise serializers.ValidationError(
-                {"detail": "This email is already verified."}
+                {
+                    "detail": {
+                        "user_message": "This email is already verified. You can log in.",
+                        "developer_message": "EMAIL_ALREADY_VERIFIED: Send the user to the login screen.",
+                    }
+                }
             )
 
         attrs["user"] = user
@@ -387,7 +442,12 @@ class LoginSerializer(serializers.Serializer):
             ).first()
             if candidate is None or not candidate.check_password(attrs["password"]):
                 raise serializers.ValidationError(
-                    {"detail": "Invalid email or password."}
+                    {
+                        "detail": {
+                            "user_message": "The email or password is wrong. Please try again.",
+                            "developer_message": "LOGIN_CREDENTIALS_INVALID: Ask the user to check the email and password.",
+                        }
+                    }
                 )
             user = candidate
 
@@ -462,7 +522,12 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
         two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
         if not two_factor_auth.is_enabled:
             raise serializers.ValidationError(
-                {"detail": "Two-factor authentication is not enabled."}
+                {
+                    "detail": {
+                        "user_message": "Two-step login is not turned on for this account.",
+                        "developer_message": "TWO_FACTOR_NOT_ENABLED: Do not ask for a verification method.",
+                    }
+                }
             )
 
         # Authenticator app (TOTP) must be set up to choose it
@@ -471,7 +536,12 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
             and not two_factor_auth.is_totp_enabled
         ):
             raise serializers.ValidationError(
-                {"detail": "Authenticator app is not set up for this account."}
+                {
+                    "detail": {
+                        "user_message": "The authenticator app is not set up for this account. Please choose another method.",
+                        "developer_message": "TOTP_NOT_SET_UP: Ask the user to choose the email method.",
+                    }
+                }
             )
 
         attrs["user"] = user
@@ -524,26 +594,42 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
         two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
         if not two_factor_auth.is_enabled:
             raise serializers.ValidationError(
-                {"detail": "Two-factor authentication is not enabled."}
+                {
+                    "detail": {
+                        "user_message": "Two-step login is not turned on for this account.",
+                        "developer_message": "TWO_FACTOR_NOT_ENABLED: Do not ask for a verification code.",
+                    }
+                }
             )
 
         # Email method
         if method == TwoFactorAuthType.EMAIL:
             if not otp:
                 raise serializers.ValidationError(
-                    {"detail": "Please enter the verification code sent to your email."}
+                    {
+                        "detail": {
+                            "user_message": "Please enter the code we sent to your email.",
+                            "developer_message": "OTP_REQUIRED: Ask the user to enter the email code.",
+                        }
+                    }
                 )
 
             if len(str(otp)) != settings.MODEL.EMAIL_OTP.LENGTH:
                 raise serializers.ValidationError(
                     {
-                        "detail": f"The verification code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits."
+                        "detail": {
+                            "user_message": f"The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
+                            "developer_message": f"OTP_LENGTH_INVALID: The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
+                        }
                     }
                 )
             if not EmailOtp.is_otp_valid(otp, user, Purpose.TWO_FACTOR_AUTH):
                 raise serializers.ValidationError(
                     {
-                        "detail": "The email verification code is incorrect or has expired."
+                        "detail": {
+                            "user_message": "This email code is wrong or too old. Please try again or ask for a new code.",
+                            "developer_message": "EMAIL_OTP_INVALID: Ask the user to try again or request a new code.",
+                        }
                     }
                 )
 
@@ -551,24 +637,40 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
         elif method == TwoFactorAuthType.TOTP:
             if not two_factor_auth.is_totp_enabled:
                 raise serializers.ValidationError(
-                    {"detail": "Authenticator app is not set up for this account."}
+                    {
+                        "detail": {
+                            "user_message": "The authenticator app is not set up for this account. Please choose another method.",
+                            "developer_message": "TOTP_NOT_SET_UP: Ask the user to choose the email method.",
+                        }
+                    }
                 )
             if not (otp or backup_code):
                 raise serializers.ValidationError(
                     {
-                        "detail": "Please enter the verification code from your authenticator app or a backup code."
+                        "detail": {
+                            "user_message": "Please enter the code from your authenticator app or a backup code.",
+                            "developer_message": "TOTP_CODE_REQUIRED: Ask the user for the app code or a backup code.",
+                        }
                     }
                 )
             if otp:
                 if not Totp.verify_totp_code(user, otp):
                     raise serializers.ValidationError(
                         {
-                            "detail": "The authenticator app code is incorrect or has expired."
+                            "detail": {
+                                "user_message": "This app code is wrong or too old. Please check your app and try again.",
+                                "developer_message": "TOTP_CODE_INVALID: Ask the user to enter a new code.",
+                            }
                         }
                     )
             elif not Totp.verify_backup_code(user, backup_code):
                 raise serializers.ValidationError(
-                    {"detail": "The backup code is incorrect or has already been used."}
+                    {
+                        "detail": {
+                            "user_message": "This backup code is wrong or was already used. Please try another one.",
+                            "developer_message": "BACKUP_CODE_INVALID: Ask the user to enter a different backup code.",
+                        }
+                    }
                 )
 
         attrs["user"] = user
@@ -600,11 +702,25 @@ class LogoutSerializer(serializers.Serializer):
         try:
             refresh = RefreshToken(attrs["refresh_token"])
         except TokenError:
-            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "Your login is not valid anymore. Please log in again.",
+                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                    }
+                }
+            )
 
         # The refresh token must belong to the logged-in user
         if str(refresh[jwt_settings.USER_ID_CLAIM]) != str(user.pk):
-            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "Your login is not valid anymore. Please log in again.",
+                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                    }
+                }
+            )
 
         attrs["user"] = user
         attrs["refresh"] = refresh
@@ -615,7 +731,14 @@ class LogoutSerializer(serializers.Serializer):
         try:
             validated_data["refresh"].blacklist()
         except TokenError:
-            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "Your login is not valid anymore. Please log in again.",
+                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                    }
+                }
+            )
         return {
             "message": "You have been logged out successfully. Please log in again to continue."
         }
@@ -654,11 +777,25 @@ class LogoutFromAllDevicesExceptCurrentSerializer(serializers.Serializer):
         try:
             refresh = RefreshToken(attrs["refresh_token"])
         except TokenError:
-            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "Your login is not valid anymore. Please log in again.",
+                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                    }
+                }
+            )
 
         # The refresh token must belong to the logged-in user
         if str(refresh[jwt_settings.USER_ID_CLAIM]) != str(user.pk):
-            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "Your login is not valid anymore. Please log in again.",
+                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                    }
+                }
+            )
 
         attrs["user"] = user
         attrs["refresh"] = refresh
@@ -687,7 +824,14 @@ class EnableTwoFactorSerializer(serializers.Serializer):
     def validate(self, attrs):
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                    }
+                }
+            )
         attrs["user"] = user
         return attrs
 
@@ -708,7 +852,14 @@ class DisableTwoFactorSerializer(serializers.Serializer):
     def validate(self, attrs):
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                    }
+                }
+            )
         attrs["user"] = user
         return attrs
 
@@ -761,14 +912,24 @@ class SetDefaultTwoFactorAuthMethodSerializer(serializers.Serializer):
         two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
         if not two_factor_auth.is_enabled:
             raise serializers.ValidationError(
-                {"detail": "Two-factor authentication is not enabled."}
+                {
+                    "detail": {
+                        "user_message": "Two-step login is not turned on for this account.",
+                        "developer_message": "TWO_FACTOR_NOT_ENABLED: Ask the user to turn on two-step login first.",
+                    }
+                }
             )
         if (
             attrs["method"] == TwoFactorAuthType.TOTP
             and not two_factor_auth.is_totp_enabled
         ):
             raise serializers.ValidationError(
-                {"detail": "TOTP is not set up for this account."}
+                {
+                    "detail": {
+                        "user_message": "The authenticator app is not set up for this account.",
+                        "developer_message": "TOTP_NOT_SET_UP: Ask the user to set up the authenticator app first.",
+                    }
+                }
             )
         attrs["user"] = user
         return attrs
@@ -791,18 +952,35 @@ class TotpCreateResponseSerializer(serializers.Serializer):
     def validate(self, attrs):
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                    }
+                }
+            )
 
         two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
 
         if not two_factor_auth.is_enabled:
             raise serializers.ValidationError(
-                {"detail": "Two-factor authentication is not enabled"}
+                {
+                    "detail": {
+                        "user_message": "Two-step login is not turned on for this account.",
+                        "developer_message": "TWO_FACTOR_NOT_ENABLED: Ask the user to turn on two-step login first.",
+                    }
+                }
             )
 
         if two_factor_auth.is_totp_enabled:
             raise serializers.ValidationError(
-                {"detail": "TOTP is already set up for this account."}
+                {
+                    "detail": {
+                        "user_message": "An authenticator app is already set up for this account.",
+                        "developer_message": "TOTP_ALREADY_SET_UP: Do not start the setup again.",
+                    }
+                }
             )
         attrs["user"] = user
         return attrs
@@ -831,7 +1009,12 @@ class TotpConfirmRequestSerializer(serializers.Serializer):
 
         if not Totp.verify_totp_code(user, attrs["otp"]):
             raise serializers.ValidationError(
-                {"detail": "The verification code is incorrect or has expired."}
+                {
+                    "detail": {
+                        "user_message": "This code is wrong or too old. Please check your app and try again.",
+                        "developer_message": "TOTP_CODE_INVALID: Ask the user to enter a new code.",
+                    }
+                }
             )
         return attrs
 
@@ -854,11 +1037,23 @@ class TotpRequestBackupCodesAgainSerializer(serializers.Serializer):
     def validate(self, attrs):
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                    }
+                }
+            )
         two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
         if not two_factor_auth.is_totp_enabled:
             raise serializers.ValidationError(
-                {"detail": "TOTP is not set up for this account."}
+                {
+                    "detail": {
+                        "user_message": "The authenticator app is not set up for this account.",
+                        "developer_message": "TOTP_NOT_SET_UP: Ask the user to set up the authenticator app first.",
+                    }
+                }
             )
         attrs["user"] = user
         return attrs
@@ -879,7 +1074,14 @@ class DisableTotpSerializer(serializers.Serializer):
     def validate(self, attrs):
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                    }
+                }
+            )
         attrs["user"] = user
         return attrs
 
@@ -942,7 +1144,12 @@ class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Seri
             user, attrs["token"]
         ):
             raise serializers.ValidationError(
-                {"detail": "This password reset link is invalid or has expired."}
+                {
+                    "detail": {
+                        "user_message": "This password reset link is not valid or has expired. Please ask for a new one.",
+                        "developer_message": "RESET_LINK_INVALID: Send the user to the forgot password screen.",
+                    }
+                }
             )
 
         validate_password(attrs["new_password"], user)
@@ -982,10 +1189,22 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
 
         user = self.context["request"].user
         if not user.check_password(attrs["old_password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                    }
+                }
+            )
         if attrs["old_password"] == attrs["new_password"]:
             raise serializers.ValidationError(
-                {"detail": "The new password must be different from your old password."}
+                {
+                    "detail": {
+                        "user_message": "Your new password must be different from your old password.",
+                        "developer_message": "NEW_PASSWORD_SAME_AS_OLD: Ask the user to enter a different new password.",
+                    }
+                }
             )
 
         validate_password(attrs["new_password"], user)
@@ -993,11 +1212,25 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
         try:
             refresh = RefreshToken(attrs["refresh_token"])
         except TokenError:
-            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "Your login is not valid anymore. Please log in again.",
+                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                    }
+                }
+            )
 
         # The refresh token must belong to the logged-in user
         if str(refresh[jwt_settings.USER_ID_CLAIM]) != str(user.pk):
-            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "Your login is not valid anymore. Please log in again.",
+                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                    }
+                }
+            )
 
         attrs["user"] = user
         attrs["refresh"] = refresh
@@ -1040,11 +1273,21 @@ class RequestNewEmailSerializer(serializers.Serializer):
         user = self.context["request"].user
         if value == user.email.lower():
             raise serializers.ValidationError(
-                {"detail": "The new email must be different from your current email."}
+                {
+                    "detail": {
+                        "user_message": "Your new email must be different from your current email.",
+                        "developer_message": "NEW_EMAIL_SAME_AS_CURRENT: Ask the user to enter a different email.",
+                    }
+                }
             )
         if _is_email_taken(value):
             raise serializers.ValidationError(
-                {"detail": "This email is already registered."}
+                {
+                    "detail": {
+                        "user_message": "This email is already in use. Please use a different email.",
+                        "developer_message": "EMAIL_ALREADY_REGISTERED: Ask the user to use a different email.",
+                    }
+                }
             )
         return value
 
@@ -1052,7 +1295,14 @@ class RequestNewEmailSerializer(serializers.Serializer):
         attrs["user"] = self.context["request"].user
 
         if not attrs["user"].check_password(attrs["password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                    }
+                }
+            )
         return attrs
 
     def create(self, validated_data):
@@ -1083,21 +1333,32 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
         if len(str(attrs["new_email_otp"])) != settings.MODEL.EMAIL_OTP.LENGTH:
             raise serializers.ValidationError(
                 {
-                    "detail": f"The verification code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits."
+                    "detail": {
+                        "user_message": f"The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
+                        "developer_message": f"OTP_LENGTH_INVALID: The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
+                    }
                 }
             )
 
         pending = PendingEmailChange.objects.filter(user=user).first()
         if pending is None or not pending.new_email:
             raise serializers.ValidationError(
-                {"detail": "No email change is in progress. Please start again."}
+                {
+                    "detail": {
+                        "user_message": "No email change is in progress. Please start again.",
+                        "developer_message": "EMAIL_CHANGE_NOT_STARTED: Send the user to the change email screen.",
+                    }
+                }
             )
 
         # Re-check: someone may have taken this email since the code was sent
         if _is_email_taken(pending.new_email, exclude_pk=user.pk):
             raise serializers.ValidationError(
                 {
-                    "detail": "This email is already registered by someone else before you could verify it."
+                    "detail": {
+                        "user_message": "Someone else registered this email before you could verify it. Please start again with a different email.",
+                        "developer_message": "EMAIL_ALREADY_REGISTERED: Ask the user to start again with a different email.",
+                    }
                 }
             )
 
@@ -1105,7 +1366,12 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
             attrs["new_email_otp"], user, Purpose.EMAIL_VERIFICATION
         ):
             raise serializers.ValidationError(
-                {"detail": "The verification code is incorrect or has expired."}
+                {
+                    "detail": {
+                        "user_message": "This code is wrong or too old. Please try again or ask for a new code.",
+                        "developer_message": "EMAIL_OTP_INVALID: Ask the user to try again or request a new code.",
+                    }
+                }
             )
 
         attrs["user"] = user
@@ -1174,7 +1440,12 @@ class AccountRecoverConfirmSerializer(serializers.Serializer):
             or not user.is_eligible_for_recovery()
         ):
             raise serializers.ValidationError(
-                {"detail": "This recovery link is invalid or has expired."}
+                {
+                    "detail": {
+                        "user_message": "This recovery link is not valid or has expired. Please ask for a new one.",
+                        "developer_message": "RECOVERY_LINK_INVALID: Send the user to the account recovery screen.",
+                    }
+                }
             )
 
         attrs["user"] = user
@@ -1198,7 +1469,14 @@ class AccountDeletionRequestSerializer(serializers.Serializer):
     def validate(self, attrs):
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
-            raise serializers.ValidationError({"detail": "Incorrect password."})
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                    }
+                }
+            )
         attrs["user"] = user
         return attrs
 
@@ -1263,7 +1541,10 @@ class UserProfileSerializer(serializers.Serializer):
         if username_taken.exists():
             raise serializers.ValidationError(
                 {
-                    "detail": "This username is already taken. Please choose a different one."
+                    "detail": {
+                        "user_message": "This username is already taken. Please choose a different one.",
+                        "developer_message": "USERNAME_TAKEN: Ask the user to enter a different username.",
+                    }
                 }
             )
         return value

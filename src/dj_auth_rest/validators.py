@@ -25,6 +25,10 @@ def validate_username(username: str) -> None:
 
     if not re.fullmatch(regex, username):
         raise ValidationError(
-            "Enter a valid username. It does not match the allowed format.",
-            code="invalid_username",
+            {
+                "detail": {
+                    "user_message": "This username is not in the right format. Please try a different one.",
+                    "developer_message": "USERNAME_INVALID_FORMAT: The username does not match the allowed format. Show the username rules to the user.",
+                }
+            }
         )
