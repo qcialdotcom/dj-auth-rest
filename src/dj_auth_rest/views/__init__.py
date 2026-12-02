@@ -47,16 +47,6 @@ from ..utils.email import (
     TwoFactorEnabledEmail,
     TwoFactorOtpEmail,
 )
-from ..utils.throttles import (
-    AccountDeletionAndRecoveryManagementThrottle,
-    AuthenticationThrottle,
-    EmailManagementThrottle,
-    EmailSendingThrottle,
-    PasswordManagementThrottle,
-    RegistrationThrottle,
-    TwoFactorAuthManagementThrottle,
-    UserProfileThrottle,
-)
 
 
 @extend_schema(tags=["User Registration"])
@@ -66,13 +56,6 @@ from ..utils.throttles import (
     resend_verification_email=extend_schema(auth=[]),
 )
 class UserRegistrationViewSet(viewsets.GenericViewSet):
-    def get_throttles(self):
-        if self.action in ["register", "verify_email"]:
-            return [RegistrationThrottle()]
-        elif self.action == "resend_verification_email":
-            return [EmailSendingThrottle()]
-        return super().get_throttles()
-
     def get_permissions(self):
         return [UnauthenticatedOnly()]
 
@@ -133,13 +116,6 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
     verify_2fa=extend_schema(auth=[]),
 )
 class UserAuthenticationViewSet(viewsets.GenericViewSet):
-    def get_throttles(self):
-        if self.action in ["login", "verify_2fa", "logout"]:
-            return [AuthenticationThrottle()]
-        elif self.action == "choose_2fa_method":
-            return [EmailSendingThrottle()]
-        return super().get_throttles()
-
     def get_permissions(self):
         if self.action == "logout":
             return [IsAuthenticated()]
@@ -210,9 +186,6 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
 
 @extend_schema(tags=["Two-Factor Authentication Management"])
 class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
-    def get_throttles(self):
-        return [TwoFactorAuthManagementThrottle()]
-
     def get_permissions(self):
         return [IsAuthenticated()]
 
@@ -331,13 +304,6 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
     password_reset_confirm=extend_schema(auth=[]),
 )
 class UserPasswordManagementViewSet(viewsets.GenericViewSet):
-    def get_throttles(self):
-        if self.action == "password_reset_request":
-            return [EmailSendingThrottle()]
-        elif self.action in ["password_reset_confirm", "change_password"]:
-            return [PasswordManagementThrottle()]
-        return super().get_throttles()
-
     def get_permissions(self):
         if self.action == "change_password":
             return [IsAuthenticated()]
@@ -395,13 +361,6 @@ class UserPasswordManagementViewSet(viewsets.GenericViewSet):
 
 @extend_schema(tags=["User Email Management"])
 class UserEmailManagementViewSet(viewsets.GenericViewSet):
-    def get_throttles(self):
-        if self.action == "request_new_email":
-            return [EmailSendingThrottle()]
-        elif self.action == "confirm_new_email":
-            return [EmailManagementThrottle()]
-        return super().get_throttles()
-
     def get_permissions(self):
         return [IsAuthenticated()]
 
@@ -453,13 +412,6 @@ class UserEmailManagementViewSet(viewsets.GenericViewSet):
     account_recover_confirm=extend_schema(auth=[]),
 )
 class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
-    def get_throttles(self):
-        if self.action == "account_recover_request":
-            return [EmailSendingThrottle()]
-        elif self.action in ["account_recover_confirm", "account_delete"]:
-            return [AccountDeletionAndRecoveryManagementThrottle()]
-        return super().get_throttles()
-
     def get_permissions(self):
         if self.action == "account_delete":
             return [IsAuthenticated()]
@@ -520,9 +472,6 @@ class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
 
 @extend_schema(tags=["User Profile"])
 class UserProfileViewSet(viewsets.GenericViewSet):
-    def get_throttles(self):
-        return [UserProfileThrottle()]
-
     def get_permissions(self):
         return [CurrentUserOnly()]
 
