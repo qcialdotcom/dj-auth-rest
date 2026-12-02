@@ -8,8 +8,8 @@ Serializers for dj_auth_rest.
 from urllib.parse import parse_qs, urlparse
 
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import transaction
@@ -59,7 +59,12 @@ from ..models import (
     TwoFactorAuth,
     TwoFactorAuthType,
 )
-from ..utils.email import decode_uid
+from ..utils.email import (
+    account_recovery_token_generator,
+    decode_uid,
+    email_verification_token_generator,
+    password_reset_token_generator,
+)
 from ..utils.token import (
     TokenPurpose,
     get_user_from_challenge_token,
@@ -341,7 +346,7 @@ class VerifyEmailSerializer(serializers.Serializer):
         except (TypeError, ValueError, OverflowError, user_model.DoesNotExist):
             user = None
 
-        if user is None or not default_token_generator.check_token(
+        if user is None or not email_verification_token_generator.check_token(
             user, attrs["token"]
         ):
             raise serializers.ValidationError(
@@ -402,6 +407,7 @@ class VerifyEmailSerializer(serializers.Serializer):
         if not user.is_active:
             return {}
 
+        update_last_login(None, user)
         refresh = RefreshToken.for_user(user)
         return {
             "access_token": str(refresh.access_token),
@@ -496,6 +502,7 @@ class LoginSerializer(serializers.Serializer):
                 ),
             }
 
+        update_last_login(None, self.user)
         refresh = RefreshToken.for_user(self.user)
         return {
             "is_two_factor_enabled": False,
@@ -706,6 +713,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         self.user = validated_data["user"]
+        update_last_login(None, self.user)
         refresh = RefreshToken.for_user(self.user)
         return {
             "access_token": str(refresh.access_token),
@@ -1168,7 +1176,7 @@ class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Seri
         except (TypeError, ValueError, OverflowError, user_model.DoesNotExist):
             user = None
 
-        if user is None or not default_token_generator.check_token(
+        if user is None or not password_reset_token_generator.check_token(
             user, attrs["token"]
         ):
             raise serializers.ValidationError(
@@ -1464,7 +1472,7 @@ class AccountRecoverConfirmSerializer(serializers.Serializer):
 
         if (
             user is None
-            or not default_token_generator.check_token(user, attrs["token"])
+            or not account_recovery_token_generator.check_token(user, attrs["token"])
             or not user.is_eligible_for_recovery()
         ):
             raise serializers.ValidationError(

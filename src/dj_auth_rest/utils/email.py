@@ -10,7 +10,7 @@ import uuid
 
 from django.conf import settings as django_settings
 from django.contrib.auth.base_user import AbstractBaseUser
-from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.mail import EmailMultiAlternatives
 from django.template import Context
 from django.template.loader import get_template
@@ -25,6 +25,23 @@ from premailer import transform
 from ..configs import settings
 
 logger = logging.getLogger(__name__)
+
+
+class EmailVerificationTokenGenerator(PasswordResetTokenGenerator):
+    key_salt = "dj_auth_rest.email_verification"
+
+
+class PasswordResetTokenGeneratorForReset(PasswordResetTokenGenerator):
+    key_salt = "dj_auth_rest.password_reset"
+
+
+class AccountRecoveryTokenGenerator(PasswordResetTokenGenerator):
+    key_salt = "dj_auth_rest.account_recovery"
+
+
+email_verification_token_generator = EmailVerificationTokenGenerator()
+password_reset_token_generator = PasswordResetTokenGeneratorForReset()
+account_recovery_token_generator = AccountRecoveryTokenGenerator()
 
 
 def _dummy(parts: int) -> str:
@@ -117,6 +134,7 @@ class OtpEmail(BaseEmail):
 
 class UidAndTokenEmail(BaseEmail):
     url_path: str
+    token_generator: PasswordResetTokenGenerator
 
     def get_context_data(self):
         context = super().get_context_data()
@@ -125,7 +143,7 @@ class UidAndTokenEmail(BaseEmail):
         protocol = context.get("protocol")
         domain = context.get("domain")
         context["uid"] = encode_uid(user.pk)
-        context["token"] = default_token_generator.make_token(user)
+        context["token"] = self.token_generator.make_token(user)
         path_url = self.url_path.format(
             dummy_param=_dummy(2),
             dummy_token=_dummy(3),
@@ -158,6 +176,7 @@ class NoticeEmail(BaseEmail):
 class EmailVerificationEmail(UidAndTokenEmail):
     template_name = settings.EMAIL_TEMPLATES.EMAIL_VERIFICATION
     url_path = settings.SETTINGS.FRONTEND_URL.PATHS.EMAIL_VERIFICATION
+    token_generator = email_verification_token_generator
 
 
 class EmailVerificationSuccessEmail(NoticeEmail):
@@ -206,6 +225,7 @@ class TotpDisabledEmail(NoticeEmail):
 class PasswordResetEmail(UidAndTokenEmail):
     template_name = settings.EMAIL_TEMPLATES.PASSWORD_RESET
     url_path = settings.SETTINGS.FRONTEND_URL.PATHS.PASSWORD_RESET_CONFIRM_URL
+    token_generator = password_reset_token_generator
 
 
 class PasswordResetSuccessEmail(NoticeEmail):
@@ -237,6 +257,7 @@ class EmailChangeSuccessEmail(NoticeEmail):
 class AccountRecoveryEmail(UidAndTokenEmail):
     template_name = settings.EMAIL_TEMPLATES.ACCOUNT_RECOVERY
     url_path = settings.SETTINGS.FRONTEND_URL.PATHS.ACCOUNT_RECOVERY_CONFIRM_URL
+    token_generator = account_recovery_token_generator
 
 
 class AccountRecoverySuccessEmail(NoticeEmail):
