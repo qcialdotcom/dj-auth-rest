@@ -117,7 +117,11 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
 )
 class UserAuthenticationViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
-        if self.action == "logout":
+        if self.action in (
+            "logout",
+            "logout_from_all_devices",
+            "logout_from_all_devices_except_current",
+        ):
             return [IsAuthenticated()]
         return [UnauthenticatedOnly()]
 
@@ -130,6 +134,10 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
             return settings.SERIALIZERS.VERIFY_TWO_FACTOR
         elif self.action == "logout":
             return settings.SERIALIZERS.LOGOUT
+        elif self.action == "logout_from_all_devices":
+            return settings.SERIALIZERS.LOGOUT_FROM_ALL_DEVICES
+        elif self.action == "logout_from_all_devices_except_current":
+            return settings.SERIALIZERS.LOGOUT_FROM_ALL_DEVICES_EXCEPT_CURRENT
         return settings.SERIALIZERS.EMPTY
 
     @action(detail=False, methods=["post"])
@@ -181,6 +189,27 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         serializer.save()
 
         logout_successful.send(sender=self.__class__, user=request.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def logout_from_all_devices(self, request, *args, **kwargs):
+        """Log out the user from all devices."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        logout_successful.send(sender=self.__class__, user=request.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["post"])
+    def logout_from_all_devices_except_current(self, request, *args, **kwargs):
+        """Log out the user from all devices except the current one."""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 

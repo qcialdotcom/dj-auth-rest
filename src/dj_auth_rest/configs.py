@@ -111,6 +111,8 @@ default_settings: dict[str, ObjDict] = {
             "CHOOSE_TWO_FACTOR_METHOD": "dj_auth_rest.serializers.ChooseTwoFactorMethodSerializer",
             "VERIFY_TWO_FACTOR": "dj_auth_rest.serializers.VerifyTwoFactorSerializer",
             "LOGOUT": "dj_auth_rest.serializers.LogoutSerializer",
+            "LOGOUT_FROM_ALL_DEVICES": "dj_auth_rest.serializers.LogoutFromAllDevicesSerializer",
+            "LOGOUT_FROM_ALL_DEVICES_EXCEPT_CURRENT": "dj_auth_rest.serializers.LogoutFromAllDevicesExceptCurrentSerializer",
             # Two-factor authentication management
             "ENABLE_TWO_FACTOR": "dj_auth_rest.serializers.EnableTwoFactorSerializer",
             "DISABLE_TWO_FACTOR": "dj_auth_rest.serializers.DisableTwoFactorSerializer",

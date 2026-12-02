@@ -20,7 +20,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
     BlacklistedToken,
     OutstandingToken,
 )
-from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from ..configs import settings
 from ..models import (
@@ -584,39 +584,94 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
 
 
 class LogoutSerializer(serializers.Serializer):
-    access_token = serializers.CharField(
-        write_only=True,
-        error_messages={
-            "required": "Access token is required to log out.",
-            "blank": "Access token is required to log out.",
-        },
-    )
     refresh_token = serializers.CharField(
         write_only=True,
         error_messages={
             "required": "Refresh token is required to log out.",
             "blank": "Refresh token is required to log out.",
+            "null": "Refresh token is required to log out.",
         },
     )
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        user = self.context["request"].user
+
         try:
-            access = AccessToken(attrs["access_token"])
             refresh = RefreshToken(attrs["refresh_token"])
         except TokenError:
             raise serializers.ValidationError({"detail": "Invalid or expired token."})
 
-        if access[jwt_settings.USER_ID_CLAIM] != refresh[jwt_settings.USER_ID_CLAIM]:
+        # The refresh token must belong to the logged-in user
+        if str(refresh[jwt_settings.USER_ID_CLAIM]) != str(user.pk):
             raise serializers.ValidationError({"detail": "Invalid or expired token."})
 
+        attrs["user"] = user
         attrs["refresh"] = refresh
         return attrs
 
     def create(self, validated_data):
-        validated_data["refresh"].blacklist()
+        self.user = validated_data["user"]
+        try:
+            validated_data["refresh"].blacklist()
+        except TokenError:
+            raise serializers.ValidationError({"detail": "Invalid or expired token."})
         return {
             "message": "You have been logged out successfully. Please log in again to continue."
+        }
+
+
+class LogoutFromAllDevicesSerializer(serializers.Serializer):
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        attrs["user"] = self.context["request"].user
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+        with transaction.atomic():
+            _revoke_all_refresh_tokens(self.user)
+        return {
+            "message": "You have been logged out from all devices successfully. Please log in again to continue."
+        }
+
+
+class LogoutFromAllDevicesExceptCurrentSerializer(serializers.Serializer):
+    refresh_token = serializers.CharField(
+        write_only=True,
+        error_messages={
+            "required": "Refresh token is required to log out from other devices.",
+            "blank": "Refresh token is required to log out from other devices.",
+            "null": "Refresh token is required to log out from other devices.",
+        },
+    )
+    message = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+
+        try:
+            refresh = RefreshToken(attrs["refresh_token"])
+        except TokenError:
+            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+
+        # The refresh token must belong to the logged-in user
+        if str(refresh[jwt_settings.USER_ID_CLAIM]) != str(user.pk):
+            raise serializers.ValidationError({"detail": "Invalid or expired token."})
+
+        attrs["user"] = user
+        attrs["refresh"] = refresh
+        return attrs
+
+    def create(self, validated_data):
+        self.user = validated_data["user"]
+        with transaction.atomic():
+            _revoke_all_refresh_tokens(
+                self.user, exclude_token=validated_data["refresh"]
+            )
+        return {
+            "message": "You have been logged out from all other devices successfully."
         }
 
 
