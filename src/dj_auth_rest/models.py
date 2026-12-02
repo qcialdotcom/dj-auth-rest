@@ -19,6 +19,20 @@ from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
 from .configs import settings
+from .constants import (
+    ACCOUNT_NOT_DELETED,
+    BACKUP_CODE_LIMIT_REACHED,
+    OTP_COOLDOWN_ACTIVE,
+    RECOVERY_PERIOD_ACTIVE,
+    RECOVERY_PERIOD_ENDED,
+    TOTP_ALREADY_ENABLED,
+    TOTP_CODE_INVALID,
+    TOTP_NOT_SET_UP,
+    TOTP_SETUP_ALREADY_COMPLETE,
+    TOTP_SETUP_EXISTS,
+    TOTP_SETUP_NOT_STARTED,
+    USERNAME_TAKEN,
+)
 from .utils.encryption import decrypt, encrypt
 from .validators import validate_username
 
@@ -91,7 +105,7 @@ class DjAuthRestUser(AbstractUser):
                     {
                         "detail": {
                             "user_message": "This username is already taken. Please choose a different one.",
-                            "developer_message": "USERNAME_TAKEN: Ask the user to enter a different username.",
+                            "developer_message": f"{USERNAME_TAKEN}: Ask the user to enter a different username.",
                         }
                     }
                 )
@@ -137,7 +151,7 @@ class DjAuthRestUser(AbstractUser):
                 {
                     "detail": {
                         "user_message": "This account is not deleted, so there is nothing to bring back.",
-                        "developer_message": "ACCOUNT_NOT_DELETED: Do not call restore for this account.",
+                        "developer_message": f"{ACCOUNT_NOT_DELETED}: Do not call restore for this account.",
                     }
                 }
             )
@@ -147,7 +161,7 @@ class DjAuthRestUser(AbstractUser):
                 {
                     "detail": {
                         "user_message": "This account cannot be brought back because recovery time is over. Soon it will be permanently deleted. Then you can create a new account with the same email.",
-                        "developer_message": "RECOVERY_PERIOD_ENDED: Show that recovery is no longer possible.",
+                        "developer_message": f"{RECOVERY_PERIOD_ENDED}: Show that recovery is no longer possible.",
                     }
                 }
             )
@@ -169,7 +183,7 @@ class DjAuthRestUser(AbstractUser):
                 {
                     "detail": {
                         "user_message": "This account has not been deleted, so it cannot be removed for good.",
-                        "developer_message": "ACCOUNT_NOT_DELETED: The account is not soft deleted. Do not call hard delete for it.",
+                        "developer_message": f"{ACCOUNT_NOT_DELETED}: The account is not soft deleted. Do not call hard delete for it.",
                     }
                 }
             )
@@ -179,7 +193,7 @@ class DjAuthRestUser(AbstractUser):
                 {
                     "detail": {
                         "user_message": "This account can still be recovered, so it cannot be deleted for good yet. Please try again after the recovery time is over.",
-                        "developer_message": "RECOVERY_PERIOD_ACTIVE: The account is still recoverable. Try again after the recovery period ends.",
+                        "developer_message": f"{RECOVERY_PERIOD_ACTIVE}: The account is still recoverable. Try again after the recovery period ends.",
                     }
                 }
             )
@@ -245,7 +259,7 @@ class Totp(models.Model):
                         {
                             "detail": {
                                 "user_message": "An authenticator app is already turned on. Please turn it off before you set up a new one.",
-                                "developer_message": "TOTP_ALREADY_ENABLED: Ask the user to disable it first.",
+                                "developer_message": f"{TOTP_ALREADY_ENABLED}: Ask the user to disable it first.",
                             }
                         }
                     )
@@ -261,7 +275,7 @@ class Totp(models.Model):
                     {
                         "detail": {
                             "user_message": "A setup is already in progress. Please try again.",
-                            "developer_message": "TOTP_SETUP_EXISTS: Retry or restart the setup.",
+                            "developer_message": f"{TOTP_SETUP_EXISTS}: Retry or restart the setup.",
                         }
                     }
                 )
@@ -279,7 +293,7 @@ class Totp(models.Model):
                 {
                     "detail": {
                         "user_message": "No authenticator app is set up for this account.",
-                        "developer_message": "TOTP_NOT_SET_UP: Show the setup screen.",
+                        "developer_message": f"{TOTP_NOT_SET_UP}: Show the setup screen.",
                     }
                 }
             )
@@ -313,7 +327,7 @@ class Totp(models.Model):
                     {
                         "detail": {
                             "user_message": "You have not started the setup yet. Please start it first.",
-                            "developer_message": "TOTP_SETUP_NOT_STARTED: Call the setup step first.",
+                            "developer_message": f"{TOTP_SETUP_NOT_STARTED}: Call the setup step first.",
                         }
                     }
                 )
@@ -323,7 +337,7 @@ class Totp(models.Model):
                     {
                         "detail": {
                             "user_message": "The setup is already finished.",
-                            "developer_message": "TOTP_SETUP_ALREADY_COMPLETE: Do not call confirm again.",
+                            "developer_message": f"{TOTP_SETUP_ALREADY_COMPLETE}: Do not call confirm again.",
                         }
                     }
                 )
@@ -333,7 +347,7 @@ class Totp(models.Model):
                     {
                         "detail": {
                             "user_message": "This code is wrong or too old. Please check your app and try again.",
-                            "developer_message": "TOTP_CODE_INVALID: Ask the user to enter a new code.",
+                            "developer_message": f"{TOTP_CODE_INVALID}: Ask the user to enter a new code.",
                         }
                     }
                 )
@@ -349,7 +363,7 @@ class Totp(models.Model):
                     {
                         "detail": {
                             "user_message": "No authenticator app is set up, so there is nothing to turn off.",
-                            "developer_message": "TOTP_NOT_SET_UP: Do not call disable for this user.",
+                            "developer_message": f"{TOTP_NOT_SET_UP}: Do not call disable for this user.",
                         }
                     }
                 )
@@ -413,7 +427,7 @@ class Totp(models.Model):
                     {
                         "detail": {
                             "user_message": "No authenticator app is set up, so new backup codes cannot be made.",
-                            "developer_message": "TOTP_NOT_SET_UP: Do not call rotate for this user.",
+                            "developer_message": f"{TOTP_NOT_SET_UP}: Do not call rotate for this user.",
                         }
                     }
                 )
@@ -454,7 +468,7 @@ class BackupCode(models.Model):
                     {
                         "detail": {
                             "user_message": f"You cannot have more than {max_codes} backup codes.",
-                            "developer_message": "BACKUP_CODE_LIMIT_REACHED: Do not create more backup codes.",
+                            "developer_message": f"{BACKUP_CODE_LIMIT_REACHED}: Do not create more backup codes.",
                         }
                     }
                 )
@@ -548,7 +562,7 @@ class EmailOtp(models.Model):
                         {
                             "detail": {
                                 "user_message": f"A code was sent a short time ago. Please wait {wait_seconds} seconds and try again.",
-                                "developer_message": f"OTP_COOLDOWN_ACTIVE: Wait {wait_seconds} seconds before asking for a new code.",
+                                "developer_message": f"{OTP_COOLDOWN_ACTIVE}: Wait {wait_seconds} seconds before asking for a new code.",
                             }
                         }
                     )

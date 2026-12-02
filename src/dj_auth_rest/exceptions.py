@@ -10,6 +10,8 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
+from .constants import USER_NOT_FOUND
+
 
 def user_not_found_exception_handler(exc, context):
     """Custom exception handler that returns a 401 Unauthorized response when a User.DoesNotExist exception is raised."""
@@ -22,7 +24,7 @@ def user_not_found_exception_handler(exc, context):
             {
                 "detail": {
                     "user_message": "We could not find your account. Please log in again.",
-                    "developer_message": "USER_NOT_FOUND: Clear the saved login and send the user to the login screen.",
+                    "developer_message": f"{USER_NOT_FOUND}: Clear the saved login and send the user to the login screen.",
                 }
             },
             status=status.HTTP_401_UNAUTHORIZED,

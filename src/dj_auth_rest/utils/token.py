@@ -12,6 +12,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from ..configs import settings
+from ..constants import PROVIDER_NOT_AVAILABLE, TOKEN_EXPIRED, TOKEN_INVALID
 from ..models import SocialAccountProvider
 
 
@@ -42,7 +43,7 @@ def get_user_id_from_challenge_token(token: str, purpose: str) -> str:
             {
                 "detail": {
                     "user_message": "Your time is over. Please start again.",
-                    "developer_message": "TOKEN_EXPIRED: Restart the flow from the first step.",
+                    "developer_message": f"{TOKEN_EXPIRED}: Restart the flow from the first step.",
                 }
             }
         ) from exc
@@ -52,7 +53,7 @@ def get_user_id_from_challenge_token(token: str, purpose: str) -> str:
             {
                 "detail": {
                     "user_message": "Something went wrong. Please start again.",
-                    "developer_message": "TOKEN_INVALID: Restart the flow from the first step.",
+                    "developer_message": f"{TOKEN_INVALID}: Restart the flow from the first step.",
                 }
             }
         ) from exc
@@ -68,7 +69,7 @@ def get_user_from_challenge_token(token: str, purpose: str) -> AbstractBaseUser:
             {
                 "detail": {
                     "user_message": "Something went wrong. Please start again.",
-                    "developer_message": "TOKEN_INVALID: Restart the flow from the first step.",
+                    "developer_message": f"{TOKEN_INVALID}: Restart the flow from the first step.",
                 }
             }
         ) from exc
@@ -82,7 +83,7 @@ def issue_social_auth_token(purpose: str, provider: SocialAccountProvider | str)
             {
                 "detail": {
                     "user_message": "This sign-in method is not available. Please try another way.",
-                    "developer_message": "PROVIDER_NOT_AVAILABLE: Use a provider your app supports.",
+                    "developer_message": f"{PROVIDER_NOT_AVAILABLE}: Use a provider your app supports.",
                 }
             }
         ) from exc
@@ -111,7 +112,7 @@ def verify_social_auth_token(token: str, purpose: str) -> SocialAccountProvider:
             {
                 "detail": {
                     "user_message": "Your time is over. Please start again.",
-                    "developer_message": "TOKEN_EXPIRED: Restart the flow from the first step.",
+                    "developer_message": f"{TOKEN_EXPIRED}: Restart the flow from the first step.",
                 }
             }
         ) from exc
@@ -121,7 +122,7 @@ def verify_social_auth_token(token: str, purpose: str) -> SocialAccountProvider:
             {
                 "detail": {
                     "user_message": "Something went wrong. Please start again.",
-                    "developer_message": "TOKEN_INVALID: Restart the flow from the first step.",
+                    "developer_message": f"{TOKEN_INVALID}: Restart the flow from the first step.",
                 }
             }
         ) from exc

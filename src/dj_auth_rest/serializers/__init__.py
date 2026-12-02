@@ -23,6 +23,34 @@ from rest_framework_simplejwt.token_blacklist.models import (
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from ..configs import settings
+from ..constants import (
+    ACCOUNT_BANNED,
+    ACCOUNT_DELETED,
+    ACCOUNT_INACTIVE,
+    BACKUP_CODE_INVALID,
+    EMAIL_ALREADY_REGISTERED,
+    EMAIL_ALREADY_VERIFIED,
+    EMAIL_CHANGE_NOT_STARTED,
+    EMAIL_NOT_VERIFIED,
+    EMAIL_OTP_INVALID,
+    LOGIN_CREDENTIALS_INVALID,
+    NEW_EMAIL_SAME_AS_CURRENT,
+    NEW_PASSWORD_SAME_AS_OLD,
+    OTP_LENGTH_INVALID,
+    OTP_REQUIRED,
+    PASSWORD_INCORRECT,
+    PASSWORDS_DO_NOT_MATCH,
+    RECOVERY_LINK_INVALID,
+    REFRESH_TOKEN_INVALID,
+    RESET_LINK_INVALID,
+    TOTP_ALREADY_SET_UP,
+    TOTP_CODE_INVALID,
+    TOTP_CODE_REQUIRED,
+    TOTP_NOT_SET_UP,
+    TWO_FACTOR_NOT_ENABLED,
+    USERNAME_TAKEN,
+    VERIFICATION_LINK_INVALID,
+)
 from ..models import (
     EmailOtp,
     PendingEmailChange,
@@ -170,7 +198,7 @@ def _ensure_user_can_log_in(user):
             {
                 "detail": {
                     "user_message": "This account has been banned. Please contact support.",
-                    "developer_message": "ACCOUNT_BANNED: Show a message and ask the user to contact support.",
+                    "developer_message": f"{ACCOUNT_BANNED}: Show a message and ask the user to contact support.",
                 }
             }
         )
@@ -179,7 +207,7 @@ def _ensure_user_can_log_in(user):
             {
                 "detail": {
                     "user_message": "This account is marked for deletion. Please recover your account before logging in.",
-                    "developer_message": "ACCOUNT_DELETED: Send the user to the account recovery screen.",
+                    "developer_message": f"{ACCOUNT_DELETED}: Send the user to the account recovery screen.",
                 }
             }
         )
@@ -188,7 +216,7 @@ def _ensure_user_can_log_in(user):
             {
                 "detail": {
                     "user_message": "Please verify your email address before logging in. If you did not get the email, check your spam folder or ask for a new one.",
-                    "developer_message": "EMAIL_NOT_VERIFIED: Show the option to send the verification email again.",
+                    "developer_message": f"{EMAIL_NOT_VERIFIED}: Show the option to send the verification email again.",
                 }
             }
         )
@@ -197,7 +225,7 @@ def _ensure_user_can_log_in(user):
             {
                 "detail": {
                     "user_message": "This account is not active. Please contact support for help.",
-                    "developer_message": "ACCOUNT_INACTIVE: Show a message and ask the user to contact support.",
+                    "developer_message": f"{ACCOUNT_INACTIVE}: Show a message and ask the user to contact support.",
                 }
             }
         )
@@ -215,7 +243,7 @@ class PasswordConfirmationMixin:
                 {
                     "detail": {
                         "user_message": "The two passwords are not the same. Please type the same password in both boxes.",
-                        "developer_message": "PASSWORDS_DO_NOT_MATCH: Ask the user to enter the same password in both fields.",
+                        "developer_message": f"{PASSWORDS_DO_NOT_MATCH}: Ask the user to enter the same password in both fields.",
                     }
                 }
             )
@@ -262,7 +290,7 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This email is already in use. Please use a different email or log in.",
-                        "developer_message": "EMAIL_ALREADY_REGISTERED: Ask the user to use a different email or log in.",
+                        "developer_message": f"{EMAIL_ALREADY_REGISTERED}: Ask the user to use a different email or log in.",
                     }
                 }
             )
@@ -277,7 +305,7 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This username is already taken. Please choose a different one.",
-                        "developer_message": "USERNAME_TAKEN: Ask the user to enter a different username.",
+                        "developer_message": f"{USERNAME_TAKEN}: Ask the user to enter a different username.",
                     }
                 }
             )
@@ -320,7 +348,7 @@ class VerifyEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This verification link is not valid or has expired. Please ask for a new one.",
-                        "developer_message": "VERIFICATION_LINK_INVALID: Show the option to send the verification email again.",
+                        "developer_message": f"{VERIFICATION_LINK_INVALID}: Show the option to send the verification email again.",
                     }
                 }
             )
@@ -329,7 +357,7 @@ class VerifyEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The password is wrong. Please try again.",
-                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
                     }
                 }
             )
@@ -339,7 +367,7 @@ class VerifyEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This email is already verified. You can log in.",
-                        "developer_message": "EMAIL_ALREADY_VERIFIED: Send the user to the login screen.",
+                        "developer_message": f"{EMAIL_ALREADY_VERIFIED}: Send the user to the login screen.",
                     }
                 }
             )
@@ -349,7 +377,7 @@ class VerifyEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This account has been banned. Please contact support.",
-                        "developer_message": "ACCOUNT_BANNED: Show a message and ask the user to contact support.",
+                        "developer_message": f"{ACCOUNT_BANNED}: Show a message and ask the user to contact support.",
                     }
                 }
             )
@@ -359,7 +387,7 @@ class VerifyEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This account is marked for deletion. Please recover your account before verifying your email.",
-                        "developer_message": "ACCOUNT_DELETED: Send the user to the account recovery screen.",
+                        "developer_message": f"{ACCOUNT_DELETED}: Send the user to the account recovery screen.",
                     }
                 }
             )
@@ -397,7 +425,7 @@ class ResendVerificationEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This email is already verified. You can log in.",
-                        "developer_message": "EMAIL_ALREADY_VERIFIED: Send the user to the login screen.",
+                        "developer_message": f"{EMAIL_ALREADY_VERIFIED}: Send the user to the login screen.",
                     }
                 }
             )
@@ -445,7 +473,7 @@ class LoginSerializer(serializers.Serializer):
                     {
                         "detail": {
                             "user_message": "The email or password is wrong. Please try again.",
-                            "developer_message": "LOGIN_CREDENTIALS_INVALID: Ask the user to check the email and password.",
+                            "developer_message": f"{LOGIN_CREDENTIALS_INVALID}: Ask the user to check the email and password.",
                         }
                     }
                 )
@@ -525,7 +553,7 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Two-step login is not turned on for this account.",
-                        "developer_message": "TWO_FACTOR_NOT_ENABLED: Do not ask for a verification method.",
+                        "developer_message": f"{TWO_FACTOR_NOT_ENABLED}: Do not ask for a verification method.",
                     }
                 }
             )
@@ -539,7 +567,7 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The authenticator app is not set up for this account. Please choose another method.",
-                        "developer_message": "TOTP_NOT_SET_UP: Ask the user to choose the email method.",
+                        "developer_message": f"{TOTP_NOT_SET_UP}: Ask the user to choose the email method.",
                     }
                 }
             )
@@ -597,7 +625,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Two-step login is not turned on for this account.",
-                        "developer_message": "TWO_FACTOR_NOT_ENABLED: Do not ask for a verification code.",
+                        "developer_message": f"{TWO_FACTOR_NOT_ENABLED}: Do not ask for a verification code.",
                     }
                 }
             )
@@ -609,7 +637,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                     {
                         "detail": {
                             "user_message": "Please enter the code we sent to your email.",
-                            "developer_message": "OTP_REQUIRED: Ask the user to enter the email code.",
+                            "developer_message": f"{OTP_REQUIRED}: Ask the user to enter the email code.",
                         }
                     }
                 )
@@ -619,7 +647,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                     {
                         "detail": {
                             "user_message": f"The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
-                            "developer_message": f"OTP_LENGTH_INVALID: The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
+                            "developer_message": f"{OTP_LENGTH_INVALID}: The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
                         }
                     }
                 )
@@ -628,7 +656,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                     {
                         "detail": {
                             "user_message": "This email code is wrong or too old. Please try again or ask for a new code.",
-                            "developer_message": "EMAIL_OTP_INVALID: Ask the user to try again or request a new code.",
+                            "developer_message": f"{EMAIL_OTP_INVALID}: Ask the user to try again or request a new code.",
                         }
                     }
                 )
@@ -640,7 +668,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                     {
                         "detail": {
                             "user_message": "The authenticator app is not set up for this account. Please choose another method.",
-                            "developer_message": "TOTP_NOT_SET_UP: Ask the user to choose the email method.",
+                            "developer_message": f"{TOTP_NOT_SET_UP}: Ask the user to choose the email method.",
                         }
                     }
                 )
@@ -649,7 +677,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                     {
                         "detail": {
                             "user_message": "Please enter the code from your authenticator app or a backup code.",
-                            "developer_message": "TOTP_CODE_REQUIRED: Ask the user for the app code or a backup code.",
+                            "developer_message": f"{TOTP_CODE_REQUIRED}: Ask the user for the app code or a backup code.",
                         }
                     }
                 )
@@ -659,7 +687,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                         {
                             "detail": {
                                 "user_message": "This app code is wrong or too old. Please check your app and try again.",
-                                "developer_message": "TOTP_CODE_INVALID: Ask the user to enter a new code.",
+                                "developer_message": f"{TOTP_CODE_INVALID}: Ask the user to enter a new code.",
                             }
                         }
                     )
@@ -668,7 +696,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                     {
                         "detail": {
                             "user_message": "This backup code is wrong or was already used. Please try another one.",
-                            "developer_message": "BACKUP_CODE_INVALID: Ask the user to enter a different backup code.",
+                            "developer_message": f"{BACKUP_CODE_INVALID}: Ask the user to enter a different backup code.",
                         }
                     }
                 )
@@ -706,7 +734,7 @@ class LogoutSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
                     }
                 }
             )
@@ -717,7 +745,7 @@ class LogoutSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
                     }
                 }
             )
@@ -735,7 +763,7 @@ class LogoutSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
                     }
                 }
             )
@@ -781,7 +809,7 @@ class LogoutFromAllDevicesExceptCurrentSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
                     }
                 }
             )
@@ -792,7 +820,7 @@ class LogoutFromAllDevicesExceptCurrentSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
                     }
                 }
             )
@@ -828,7 +856,7 @@ class EnableTwoFactorSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The password is wrong. Please try again.",
-                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
                     }
                 }
             )
@@ -856,7 +884,7 @@ class DisableTwoFactorSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The password is wrong. Please try again.",
-                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
                     }
                 }
             )
@@ -915,7 +943,7 @@ class SetDefaultTwoFactorAuthMethodSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Two-step login is not turned on for this account.",
-                        "developer_message": "TWO_FACTOR_NOT_ENABLED: Ask the user to turn on two-step login first.",
+                        "developer_message": f"{TWO_FACTOR_NOT_ENABLED}: Ask the user to turn on two-step login first.",
                     }
                 }
             )
@@ -927,7 +955,7 @@ class SetDefaultTwoFactorAuthMethodSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The authenticator app is not set up for this account.",
-                        "developer_message": "TOTP_NOT_SET_UP: Ask the user to set up the authenticator app first.",
+                        "developer_message": f"{TOTP_NOT_SET_UP}: Ask the user to set up the authenticator app first.",
                     }
                 }
             )
@@ -956,7 +984,7 @@ class TotpCreateResponseSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The password is wrong. Please try again.",
-                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
                     }
                 }
             )
@@ -968,7 +996,7 @@ class TotpCreateResponseSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Two-step login is not turned on for this account.",
-                        "developer_message": "TWO_FACTOR_NOT_ENABLED: Ask the user to turn on two-step login first.",
+                        "developer_message": f"{TWO_FACTOR_NOT_ENABLED}: Ask the user to turn on two-step login first.",
                     }
                 }
             )
@@ -978,7 +1006,7 @@ class TotpCreateResponseSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "An authenticator app is already set up for this account.",
-                        "developer_message": "TOTP_ALREADY_SET_UP: Do not start the setup again.",
+                        "developer_message": f"{TOTP_ALREADY_SET_UP}: Do not start the setup again.",
                     }
                 }
             )
@@ -1012,7 +1040,7 @@ class TotpConfirmRequestSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This code is wrong or too old. Please check your app and try again.",
-                        "developer_message": "TOTP_CODE_INVALID: Ask the user to enter a new code.",
+                        "developer_message": f"{TOTP_CODE_INVALID}: Ask the user to enter a new code.",
                     }
                 }
             )
@@ -1041,7 +1069,7 @@ class TotpRequestBackupCodesAgainSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The password is wrong. Please try again.",
-                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
                     }
                 }
             )
@@ -1051,7 +1079,7 @@ class TotpRequestBackupCodesAgainSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The authenticator app is not set up for this account.",
-                        "developer_message": "TOTP_NOT_SET_UP: Ask the user to set up the authenticator app first.",
+                        "developer_message": f"{TOTP_NOT_SET_UP}: Ask the user to set up the authenticator app first.",
                     }
                 }
             )
@@ -1078,7 +1106,7 @@ class DisableTotpSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The password is wrong. Please try again.",
-                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
                     }
                 }
             )
@@ -1147,7 +1175,7 @@ class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Seri
                 {
                     "detail": {
                         "user_message": "This password reset link is not valid or has expired. Please ask for a new one.",
-                        "developer_message": "RESET_LINK_INVALID: Send the user to the forgot password screen.",
+                        "developer_message": f"{RESET_LINK_INVALID}: Send the user to the forgot password screen.",
                     }
                 }
             )
@@ -1193,7 +1221,7 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
                 {
                     "detail": {
                         "user_message": "The password is wrong. Please try again.",
-                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
                     }
                 }
             )
@@ -1202,7 +1230,7 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
                 {
                     "detail": {
                         "user_message": "Your new password must be different from your old password.",
-                        "developer_message": "NEW_PASSWORD_SAME_AS_OLD: Ask the user to enter a different new password.",
+                        "developer_message": f"{NEW_PASSWORD_SAME_AS_OLD}: Ask the user to enter a different new password.",
                     }
                 }
             )
@@ -1216,7 +1244,7 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
                 {
                     "detail": {
                         "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
                     }
                 }
             )
@@ -1227,7 +1255,7 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
                 {
                     "detail": {
                         "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": "REFRESH_TOKEN_INVALID: Clear the saved login and send the user to the login screen.",
+                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
                     }
                 }
             )
@@ -1276,7 +1304,7 @@ class RequestNewEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Your new email must be different from your current email.",
-                        "developer_message": "NEW_EMAIL_SAME_AS_CURRENT: Ask the user to enter a different email.",
+                        "developer_message": f"{NEW_EMAIL_SAME_AS_CURRENT}: Ask the user to enter a different email.",
                     }
                 }
             )
@@ -1285,7 +1313,7 @@ class RequestNewEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This email is already in use. Please use a different email.",
-                        "developer_message": "EMAIL_ALREADY_REGISTERED: Ask the user to use a different email.",
+                        "developer_message": f"{EMAIL_ALREADY_REGISTERED}: Ask the user to use a different email.",
                     }
                 }
             )
@@ -1299,7 +1327,7 @@ class RequestNewEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The password is wrong. Please try again.",
-                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
                     }
                 }
             )
@@ -1335,7 +1363,7 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": f"The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
-                        "developer_message": f"OTP_LENGTH_INVALID: The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
+                        "developer_message": f"{OTP_LENGTH_INVALID}: The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
                     }
                 }
             )
@@ -1346,7 +1374,7 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "No email change is in progress. Please start again.",
-                        "developer_message": "EMAIL_CHANGE_NOT_STARTED: Send the user to the change email screen.",
+                        "developer_message": f"{EMAIL_CHANGE_NOT_STARTED}: Send the user to the change email screen.",
                     }
                 }
             )
@@ -1357,7 +1385,7 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "Someone else registered this email before you could verify it. Please start again with a different email.",
-                        "developer_message": "EMAIL_ALREADY_REGISTERED: Ask the user to start again with a different email.",
+                        "developer_message": f"{EMAIL_ALREADY_REGISTERED}: Ask the user to start again with a different email.",
                     }
                 }
             )
@@ -1369,7 +1397,7 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This code is wrong or too old. Please try again or ask for a new code.",
-                        "developer_message": "EMAIL_OTP_INVALID: Ask the user to try again or request a new code.",
+                        "developer_message": f"{EMAIL_OTP_INVALID}: Ask the user to try again or request a new code.",
                     }
                 }
             )
@@ -1443,7 +1471,7 @@ class AccountRecoverConfirmSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This recovery link is not valid or has expired. Please ask for a new one.",
-                        "developer_message": "RECOVERY_LINK_INVALID: Send the user to the account recovery screen.",
+                        "developer_message": f"{RECOVERY_LINK_INVALID}: Send the user to the account recovery screen.",
                     }
                 }
             )
@@ -1473,7 +1501,7 @@ class AccountDeletionRequestSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "The password is wrong. Please try again.",
-                        "developer_message": "PASSWORD_INCORRECT: Ask the user to enter the password again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
                     }
                 }
             )
@@ -1543,7 +1571,7 @@ class UserProfileSerializer(serializers.Serializer):
                 {
                     "detail": {
                         "user_message": "This username is already taken. Please choose a different one.",
-                        "developer_message": "USERNAME_TAKEN: Ask the user to enter a different username.",
+                        "developer_message": f"{USERNAME_TAKEN}: Ask the user to enter a different username.",
                     }
                 }
             )

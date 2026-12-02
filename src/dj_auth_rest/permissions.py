@@ -12,6 +12,8 @@ from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.settings import api_settings
 
+from .constants import ALREADY_AUTHENTICATED, PERMISSION_DENIED
+
 
 def _is_same_user(user, obj) -> bool:
     return obj == user
@@ -26,7 +28,7 @@ class UnauthenticatedOnly(permissions.AllowAny):
     message: ClassVar = {
         "detail": {
             "user_message": "You are already logged in.",
-            "developer_message": "ALREADY_AUTHENTICATED: This action is only for logged-out users. Send the user to the home screen.",
+            "developer_message": f"{ALREADY_AUTHENTICATED}: This action is only for logged-out users. Send the user to the home screen.",
         }
     }
 
@@ -49,7 +51,7 @@ class CurrentUserOnly(permissions.IsAuthenticated):
     message: ClassVar = {
         "detail": {
             "user_message": "You do not have permission to do this.",
-            "developer_message": "PERMISSION_DENIED: Only the owner can access this resource.",
+            "developer_message": f"{PERMISSION_DENIED}: Only the owner can access this resource.",
         }
     }
 
@@ -66,7 +68,7 @@ class CurrentUserOrAuthenticatedReadOnly(permissions.IsAuthenticated):
     message: ClassVar = {
         "detail": {
             "user_message": "You do not have permission to do this.",
-            "developer_message": "PERMISSION_DENIED: Only the owner can edit this resource.",
+            "developer_message": f"{PERMISSION_DENIED}: Only the owner can edit this resource.",
         }
     }
 
@@ -85,7 +87,7 @@ class CurrentUserOrPublicReadOnly(permissions.BasePermission):
     message: ClassVar = {
         "detail": {
             "user_message": "You do not have permission to do this.",
-            "developer_message": "PERMISSION_DENIED: Only the owner can edit this resource.",
+            "developer_message": f"{PERMISSION_DENIED}: Only the owner can edit this resource.",
         }
     }
 

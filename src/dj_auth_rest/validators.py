@@ -10,6 +10,7 @@ import re
 from django.core.exceptions import ValidationError
 
 from .configs import settings
+from .constants import USERNAME_INVALID_FORMAT
 
 
 def validate_username(username: str) -> None:
@@ -28,7 +29,7 @@ def validate_username(username: str) -> None:
             {
                 "detail": {
                     "user_message": "This username is not in the right format. Please try a different one.",
-                    "developer_message": "USERNAME_INVALID_FORMAT: The username does not match the allowed format. Show the username rules to the user.",
+                    "developer_message": f"{USERNAME_INVALID_FORMAT}: The username does not match the allowed format. Show the username rules to the user.",
                 }
             }
         )
