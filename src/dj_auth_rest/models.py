@@ -178,7 +178,7 @@ class DjAuthRestUser(AbstractUser):
         self.save()
 
     def hard_delete(self) -> None:
-        if not self.is_deleted and not self.deleted_at:
+        if not self.is_deleted or not self.deleted_at:
             raise ValidationError(
                 {
                     "detail": {
