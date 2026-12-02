@@ -5,14 +5,13 @@ dj_auth_rest.views
 Views for dj_auth_rest.
 """
 
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from ..configs import settings
-from ..permissions import CurrentUserOnly, UnauthenticatedOnly
 from ..signals import (
     account_marked_for_deletion,
     account_restored,
@@ -50,14 +49,9 @@ from ..utils.email import (
 
 
 @extend_schema(tags=["User Registration"])
-@extend_schema_view(
-    register=extend_schema(auth=[]),
-    verify_email=extend_schema(auth=[]),
-    resend_verification_email=extend_schema(auth=[]),
-)
 class UserRegistrationViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
-        return [UnauthenticatedOnly()]
+        return [AllowAny()]
 
     def get_serializer_class(self):
         if self.action == "register":
@@ -110,11 +104,6 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
 
 
 @extend_schema(tags=["User Authentication"])
-@extend_schema_view(
-    login=extend_schema(auth=[]),
-    choose_2fa_method=extend_schema(auth=[]),
-    verify_2fa=extend_schema(auth=[]),
-)
 class UserAuthenticationViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         if self.action in (
@@ -123,7 +112,7 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
             "logout_from_all_devices_except_current",
         ):
             return [IsAuthenticated()]
-        return [UnauthenticatedOnly()]
+        return [AllowAny()]
 
     def get_serializer_class(self):
         if self.action == "login":
@@ -328,15 +317,11 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
 
 
 @extend_schema(tags=["User Password Management"])
-@extend_schema_view(
-    password_reset_request=extend_schema(auth=[]),
-    password_reset_confirm=extend_schema(auth=[]),
-)
 class UserPasswordManagementViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         if self.action == "change_password":
             return [IsAuthenticated()]
-        return [UnauthenticatedOnly()]
+        return [AllowAny()]
 
     def get_serializer_class(self):
         if self.action == "password_reset_request":
@@ -436,15 +421,11 @@ class UserEmailManagementViewSet(viewsets.GenericViewSet):
 
 
 @extend_schema(tags=["User Account Deletion and Recovery Management"])
-@extend_schema_view(
-    account_recover_request=extend_schema(auth=[]),
-    account_recover_confirm=extend_schema(auth=[]),
-)
 class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         if self.action == "account_delete":
             return [IsAuthenticated()]
-        return [UnauthenticatedOnly()]
+        return [AllowAny()]
 
     def get_serializer_class(self):
         if self.action == "account_recover_request":
@@ -502,7 +483,7 @@ class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
 @extend_schema(tags=["User Profile"])
 class UserProfileViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
-        return [CurrentUserOnly()]
+        return [IsAuthenticated()]
 
     def get_serializer_class(self):
         if self.action == "me":

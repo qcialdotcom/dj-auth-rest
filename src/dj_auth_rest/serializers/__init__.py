@@ -27,6 +27,7 @@ from ..constants import (
     ACCOUNT_BANNED,
     ACCOUNT_DELETED,
     ACCOUNT_INACTIVE,
+    ALREADY_AUTHENTICATED,
     BACKUP_CODE_INVALID,
     EMAIL_ALREADY_REGISTERED,
     EMAIL_ALREADY_VERIFIED,
@@ -196,6 +197,18 @@ def _two_factor_method_field():
     )
 
 
+def _ensure_current_user_is_unauthenticated(request):
+    if request.user.is_authenticated:
+        raise serializers.ValidationError(
+            {
+                "detail": {
+                    "user_message": "You are already logged in. You are not allowed to perform this action while logged in. Please log out first.",
+                    "developer_message": f"{ALREADY_AUTHENTICATED}: Ask the user to log out first.",
+                }
+            }
+        )
+
+
 def _ensure_user_can_log_in(user):
     """Raise a clear error if the account is not allowed to log in."""
     if user.is_banned:
@@ -285,6 +298,13 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
     confirm_password = _password_field()
     message = serializers.CharField(read_only=True)
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
+        return attrs
+
     def validate_email(self, value):
         user_model = get_user_model()
         email_field = user_model.get_email_field_name()
@@ -340,6 +360,10 @@ class VerifyEmailSerializer(serializers.Serializer):
     refresh_token = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
         user_model = get_user_model()
         try:
             user = user_model._default_manager.get(pk=decode_uid(attrs["uid"]))
@@ -420,6 +444,10 @@ class ResendVerificationEmailSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
         user_model = get_user_model()
         email_field = user_model.get_email_field_name()
         user = user_model._default_manager.filter(
@@ -461,6 +489,10 @@ class LoginSerializer(serializers.Serializer):
     refresh_token = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
         # if user.active is False, authenticate() will return None,
         # That's why we need to check the user manually and raise a clear error.
         user = authenticate(
@@ -544,6 +576,10 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
         try:
             user = get_user_from_challenge_token(
                 attrs["challenge_token"], TokenPurpose.TWO_FACTOR_AUTH
@@ -612,6 +648,10 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
     refresh_token = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
         method = attrs["method"]
         otp = attrs.get("otp")
         backup_code = attrs.get("backup_code")
@@ -733,6 +773,8 @@ class LogoutSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
 
         try:
@@ -784,6 +826,8 @@ class LogoutFromAllDevicesSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         attrs["user"] = self.context["request"].user
         return attrs
 
@@ -808,6 +852,8 @@ class LogoutFromAllDevicesExceptCurrentSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
 
         try:
@@ -858,6 +904,8 @@ class EnableTwoFactorSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
@@ -886,6 +934,8 @@ class DisableTwoFactorSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
@@ -944,6 +994,8 @@ class SetDefaultTwoFactorAuthMethodSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
         two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
         if not two_factor_auth.is_enabled:
@@ -986,6 +1038,8 @@ class TotpCreateResponseSerializer(serializers.Serializer):
     secret = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
@@ -1041,6 +1095,8 @@ class TotpConfirmRequestSerializer(serializers.Serializer):
     otp = _otp_field()
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
 
         if not Totp.verify_totp_code(user, attrs["otp"]):
@@ -1071,6 +1127,8 @@ class TotpRequestBackupCodesAgainSerializer(serializers.Serializer):
     )
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
@@ -1108,6 +1166,8 @@ class DisableTotpSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
@@ -1142,6 +1202,10 @@ class PasswordResetRequestSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
         user_model = get_user_model()
         email_field = user_model.get_email_field_name()
         user = user_model._default_manager.filter(
@@ -1169,6 +1233,8 @@ class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Seri
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
 
         user_model = get_user_model()
         try:
@@ -1328,6 +1394,8 @@ class RequestNewEmailSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         attrs["user"] = self.context["request"].user
 
         if not attrs["user"].check_password(attrs["password"]):
@@ -1364,6 +1432,8 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
 
         if len(str(attrs["new_email_otp"])) != settings.MODEL.EMAIL_OTP.LENGTH:
@@ -1439,6 +1509,10 @@ class AccountRecoverRequestSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
         user_model = get_user_model()
         email_field = user_model.get_email_field_name()
         user = user_model._default_manager.filter(
@@ -1464,6 +1538,10 @@ class AccountRecoverConfirmSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
         user_model = get_user_model()
         try:
             user = user_model._default_manager.get(pk=decode_uid(attrs["uid"]))
@@ -1503,6 +1581,8 @@ class AccountDeletionRequestSerializer(serializers.Serializer):
     message = serializers.CharField(read_only=True)
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)
+
         user = self.context["request"].user
         if not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
