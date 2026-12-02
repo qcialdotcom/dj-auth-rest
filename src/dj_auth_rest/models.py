@@ -313,7 +313,9 @@ class Totp(models.Model):
         except ValidationError:
             return False
 
-        return pyotp.TOTP(secret).verify(str(input_code), valid_window=0)
+        # intentionally keeping the valid_window=1 to allow for some clock drift between
+        # the server and the user's device.
+        return pyotp.TOTP(secret).verify(str(input_code), valid_window=1)
 
     @classmethod
     def confirm_totp_setup(
