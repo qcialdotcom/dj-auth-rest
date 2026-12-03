@@ -24,7 +24,6 @@ dependencies = [
     "pillow>=13.0.0",
     "premailer>=3.10.0",
     "pyotp>=2.12.1",
-    "qrcode>=8.2",
     "requests>=2.34.2",
 ]
 

@@ -17,18 +17,31 @@ updates:
         patterns:
           - "cryptography"
           - "pyotp"
-          - "qrcode"
           - "requests"
           - "google-auth"
+          - "pillow"
+
+      auth:
+        patterns:
+          - "djangorestframework"
+          - "djangorestframework-simplejwt"
+
+      runtime:
+        patterns:
+          - "drf-spectacular"
+          - "premailer"
 
       testing:
         patterns:
           - "pytest*"
+          - "mypy*"
+          - "django-stubs*"
+          - "djangorestframework-stubs*"
 
       development:
         patterns:
           - "ruff"
-          - "drf-spectacular"
+          - "redis"
           - "django-cors-headers"
           - "dj-database-url"
           - "python-dotenv"
