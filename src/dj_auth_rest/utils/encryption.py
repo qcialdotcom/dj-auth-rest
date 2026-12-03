@@ -22,7 +22,10 @@ def _get_fernet() -> Fernet:
     key = settings.SETTINGS["ENCRYPTION_KEY"]
 
     if not key:
-        raise ImproperlyConfigured("ENCRYPTION_KEY is not set in Django settings.")
+        raise ImproperlyConfigured(
+            "ENCRYPTION_KEY is not set in Django settings. Generate one with: "
+            "python manage.py generate_encryption_key"
+        )
 
     try:
         return Fernet(key)
@@ -30,9 +33,13 @@ def _get_fernet() -> Fernet:
         raise ImproperlyConfigured(
             "ENCRYPTION_KEY is not a valid Fernet key (it must be a URL-safe "
             "base64-encoded 32-byte key). Generate one with: "
-            "python -c 'from dj_auth_rest.utils.encryption import "
-            "generate_encryption_key; print(generate_encryption_key())'"
+            "python manage.py generate_encryption_key"
         ) from exc
+
+
+def validate_encryption_key() -> None:
+    """Raise ``ImproperlyConfigured`` if the configured key is missing or invalid."""
+    _get_fernet()
 
 
 def encrypt(value: str) -> str:
