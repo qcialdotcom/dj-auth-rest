@@ -5,6 +5,8 @@ dj_auth_rest.views
 Views for dj_auth_rest.
 """
 
+from django.db import transaction
+from django.utils.decorators import method_decorator
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -103,6 +105,21 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+# Why this decorator is here:
+# Some projects set ATOMIC_REQUESTS = True in their DATABASES setting.
+# Then Django runs the whole request inside one database transaction.
+# If the request ends with an error, Django undoes (rolls back) every
+# database change made in that request.
+#
+# When a user enters a wrong OTP code, we save "attempts + 1" and then
+# return an error. Without this decorator, Django would undo that save,
+# so the attempt count would never go up and MAX_ATTEMPTS would never
+# block anyone. The user could then guess codes again and again.
+#
+# This decorator turns off ATOMIC_REQUESTS for this viewset only,
+# so the attempt count stays saved.
+# If ATOMIC_REQUESTS is not set, this decorator does nothing.
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 @extend_schema(tags=["User Authentication"])
 class UserAuthenticationViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
@@ -373,6 +390,21 @@ class UserPasswordManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+# Why this decorator is here:
+# Some projects set ATOMIC_REQUESTS = True in their DATABASES setting.
+# Then Django runs the whole request inside one database transaction.
+# If the request ends with an error, Django undoes (rolls back) every
+# database change made in that request.
+#
+# When a user enters a wrong OTP code, we save "attempts + 1" and then
+# return an error. Without this decorator, Django would undo that save,
+# so the attempt count would never go up and MAX_ATTEMPTS would never
+# block anyone. The user could then guess codes again and again.
+#
+# This decorator turns off ATOMIC_REQUESTS for this viewset only,
+# so the attempt count stays saved.
+# If ATOMIC_REQUESTS is not set, this decorator does nothing.
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 @extend_schema(tags=["User Email Management"])
 class UserEmailManagementViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
