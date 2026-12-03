@@ -394,10 +394,21 @@ DJ_AUTH_REST = {
 # Cache settings
 # ====================================
 
-# For rate limiting with Redis
-# CACHES = {
-#     "default": {
-#         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-#         "LOCATION": os.getenv("DJANGO_REDIS_CACHE_URL", "redis://localhost:6379/1"),
-#     }
-# }
+if DEBUG or TESTING:
+    os.makedirs(IGNORE_DIR / ".cache", exist_ok=True)
+
+    _cache = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+            "LOCATION": IGNORE_DIR / ".cache",
+        }
+    }
+else:
+    _cache = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": os.getenv("DJANGO_REDIS_CACHE_URL", "redis://localhost:6379/1"),
+        }
+    }
+
+CACHES = _cache

@@ -8,12 +8,8 @@ Fernet-based encryption helpers for dj-auth-rest.
 from cryptography.fernet import Fernet, InvalidToken
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 
+from ..configs import settings
 from ..constants import TOKEN_INVALID
-
-
-def generate_encryption_key() -> str:
-    """Return a new URL-safe base64 Fernet key as a string."""
-    return Fernet.generate_key().decode()
 
 
 def _get_fernet() -> Fernet:
@@ -22,12 +18,6 @@ def _get_fernet() -> Fernet:
     Built on every call (not cached) so changed settings, e.g. in tests,
     are always respected. Fernet construction is cheap.
     """
-
-    # Import settings here, not at the top of the file.
-    # The settings file needs Django to be set up first.
-    # If we import it at the top, running `generate_encryption_key()`
-    # from the terminal would crash, because Django is not set up there.
-    from ..configs import settings
 
     key = settings.SETTINGS["ENCRYPTION_KEY"]
 
