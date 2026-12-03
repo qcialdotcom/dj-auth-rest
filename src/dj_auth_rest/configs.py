@@ -137,17 +137,37 @@ default_settings: dict[str, ObjDict] = {
             "USER_PROFILE": "dj_auth_rest.serializers.UserProfileSerializer",
         }
     ),
-    "THROTTLE_RATES": ObjDict(
+    "RATELIMITING": ObjDict(
         {
-            "EMAIL_SENDING": "1/minute",
-            "REGISTRATION": "30/minute",
-            "AUTHENTICATION": "30/minute",
-            "TWO_FACTOR_AUTH_MANAGEMENT": "30/minute",
-            "PASSWORD_MANAGEMENT": "20/minute",
-            "EMAIL_MANAGEMENT": "20/minute",
-            "ACCOUNT_DELETION_AND_RECOVERY_MANAGEMENT": "20/minute",
-            "USER_PROFILE": "120/minute",
-            "SOCIAL_AUTH": "30/minute",
+            # Emails a single user/address can trigger (not for conformation/nodification emails)
+            "EMAIL_SENDING_PER_USER": "1/minute",
+            "EMAIL_SENDING_PER_IP": "10/hour",
+            # Wrong-guess protection: lock after MAX_ATTEMPTS failures, for COOLDOWN_MINUTES
+            "BRUTE_FORCE": ObjDict(
+                {
+                    "PASSWORD": ObjDict(
+                        {
+                            "MAX_ATTEMPTS_PER_USER": 5,
+                            "MAX_ATTEMPTS_PER_IP": 20,
+                            "COOLDOWN_MINUTES": 30,
+                        }
+                    ),
+                    "OTP": ObjDict(
+                        {
+                            "MAX_ATTEMPTS_PER_USER": 5,
+                            "MAX_ATTEMPTS_PER_IP": 20,
+                            "COOLDOWN_MINUTES": 30,
+                        }
+                    ),
+                    "LINK_TOKEN": ObjDict(  # uid + token
+                        {
+                            "MAX_ATTEMPTS_PER_USER": 5,
+                            "MAX_ATTEMPTS_PER_IP": 20,
+                            "COOLDOWN_MINUTES": 30,
+                        }
+                    ),
+                }
+            ),
         }
     ),
     "SOCIAL_AUTH": ObjDict(
