@@ -129,6 +129,7 @@ _installed_apps = [
     # third-party apps
     "rest_framework",
     "drf_spectacular",
+    "axes",
     "rest_framework_simplejwt.token_blacklist",
     # project apps
     "dj_auth_rest.apps.DjAuthRestConfig",
@@ -389,6 +390,20 @@ DJ_AUTH_REST = {
         "ENCRYPTION_KEY": _encryption_key,
     }
 }
+
+
+# ====================================
+# django-axes settings
+# ====================================
+
+AXES_HANDLER = "axes.handlers.cache.AxesCacheHandler"
+AXES_LOCKOUT_PARAMETERS = ["username"]
+AXES_FAILURE_LIMIT = "dj_auth_rest.utils.ratelimit.get_failure_limit"
+AXES_COOLOFF_TIME = "dj_auth_rest.utils.ratelimit.get_cooloff_time"
+
+# The API views call axes directly, so its middleware and backend are not used.
+SILENCED_SYSTEM_CHECKS = ["axes.W002", "axes.W003"]
+
 
 # ====================================
 # Cache settings
