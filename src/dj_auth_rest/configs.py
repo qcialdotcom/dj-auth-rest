@@ -139,30 +139,31 @@ default_settings: dict[str, ObjDict] = {
     ),
     "RATELIMITING": ObjDict(
         {
-            # Emails a single user/address can trigger (not for conformation/nodification emails)
-            "EMAIL_SENDING_PER_USER": "1/minute",
-            "EMAIL_SENDING_PER_IP": "10/hour",
+            # Emails a single user/address can trigger (not for confirmation/notification emails)
+            "EMAIL_SENDING": ObjDict(
+                {
+                    "MAX_ATTEMPTS": 1,
+                    "COOLDOWN_MINUTES": 1,
+                }
+            ),
             # Wrong-guess protection: lock after MAX_ATTEMPTS failures, for COOLDOWN_MINUTES
             "BRUTE_FORCE": ObjDict(
                 {
                     "PASSWORD": ObjDict(
                         {
-                            "MAX_ATTEMPTS_PER_USER": 5,
-                            "MAX_ATTEMPTS_PER_IP": 20,
+                            "MAX_ATTEMPTS": 5,
                             "COOLDOWN_MINUTES": 30,
                         }
                     ),
-                    "OTP": ObjDict(
+                    "OTP": ObjDict(  # TOTP or OTP
                         {
-                            "MAX_ATTEMPTS_PER_USER": 5,
-                            "MAX_ATTEMPTS_PER_IP": 20,
+                            "MAX_ATTEMPTS": 5,
                             "COOLDOWN_MINUTES": 30,
                         }
                     ),
                     "LINK_TOKEN": ObjDict(  # uid + token
                         {
-                            "MAX_ATTEMPTS_PER_USER": 5,
-                            "MAX_ATTEMPTS_PER_IP": 20,
+                            "MAX_ATTEMPTS": 5,
                             "COOLDOWN_MINUTES": 30,
                         }
                     ),
