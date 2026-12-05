@@ -8,8 +8,12 @@ Throttle classes for dj_auth_rest
 import time
 
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from rest_framework.throttling import SimpleRateThrottle
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+from rest_framework.throttling import (
+    AnonRateThrottle,
+    SimpleRateThrottle,
+    UserRateThrottle,
+)
 
 from ..configs import settings
 from ..models import TwoFactorAuthType
@@ -156,7 +160,11 @@ class Choose2FAMethodThrottle(EmailThrottle):
     scope = "choose_2fa_method"
 
     def get_rate(self):
-        return SimpleRateThrottle.get_rate(self)
+        try:
+            rate = SimpleRateThrottle.get_rate(self)
+        except ImproperlyConfigured:
+            rate = None
+        return rate or settings.RATELIMITING.GENERAL.USER_RATE
 
     def _is_email(self, request):
         data = request.data if isinstance(request.data, dict) else {}
@@ -189,3 +197,13 @@ class Choose2FAMethodThrottle(EmailThrottle):
         if hasattr(self, "history"):
             return SimpleRateThrottle.wait(self)
         return super().wait()
+
+
+class GeneralAnonThrottle(AnonRateThrottle):
+    scope = "general_anon"
+    rate = settings.RATELIMITING.GENERAL.ANON_RATE
+
+
+class GeneralUserThrottle(UserRateThrottle):
+    scope = "general_user"
+    rate = settings.RATELIMITING.GENERAL.USER_RATE

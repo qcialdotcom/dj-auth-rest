@@ -139,6 +139,12 @@ default_settings: dict[str, ObjDict] = {
     ),
     "RATELIMITING": ObjDict(
         {
+            "GENERAL": ObjDict(
+                {
+                    "ANON_RATE": "40/min",
+                    "USER_RATE": "40/min",
+                }
+            ),
             # Emails a single user/address can trigger (not for confirmation/notification emails)
             "EMAIL_SENDING": ObjDict(
                 {

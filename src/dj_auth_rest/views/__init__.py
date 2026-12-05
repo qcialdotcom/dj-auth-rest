@@ -48,12 +48,30 @@ from ..utils.email import (
     TwoFactorEnabledEmail,
     TwoFactorOtpEmail,
 )
+from ..utils.throttle import (
+    Choose2FAMethodThrottle,
+    EmailThrottle,
+    GeneralAnonThrottle,
+    GeneralUserThrottle,
+    LinkTokenThrottle,
+    OtpThrottle,
+    PasswordThrottle,
+)
 
 
 @extend_schema(tags=["User Registration"])
 class UserRegistrationViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         return [AllowAny()]
+
+    def get_throttles(self):
+        if self.action == "register":
+            return [GeneralAnonThrottle()]
+        elif self.action == "verify_email":
+            return [LinkTokenThrottle()]
+        elif self.action == "resend_verification_email":
+            return [EmailThrottle()]
+        return [GeneralAnonThrottle(), GeneralUserThrottle()]
 
     def get_serializer_class(self):
         if self.action == "register":
@@ -130,6 +148,21 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         ):
             return [IsAuthenticated()]
         return [AllowAny()]
+
+    def get_throttles(self):
+        if self.action == "login":
+            return [PasswordThrottle()]
+        elif self.action == "choose_2fa_method":
+            return [Choose2FAMethodThrottle()]
+        elif self.action == "verify_2fa":
+            return [OtpThrottle()]
+        elif self.action in (
+            "logout",
+            "logout_from_all_devices",
+            "logout_from_all_devices_except_current",
+        ):
+            return [GeneralUserThrottle()]
+        return [GeneralAnonThrottle(), GeneralUserThrottle()]
 
     def get_serializer_class(self):
         if self.action == "login":
@@ -223,6 +256,21 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
 class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         return [IsAuthenticated()]
+
+    def get_throttles(self):
+        if self.action in (
+            "enable_2fa",
+            "disable_2fa",
+            "totp_create",
+            "totp_request_backup_codes_again",
+            "totp_disable",
+        ):
+            return [PasswordThrottle()]
+        elif self.action in ("get_2fa_methods", "set_default_2fa_method"):
+            return [GeneralUserThrottle()]
+        elif self.action == "totp_confirm":
+            return [OtpThrottle()]
+        return [GeneralAnonThrottle(), GeneralUserThrottle()]
 
     def get_serializer_class(self):
         if self.action == "enable_2fa":
@@ -340,6 +388,15 @@ class UserPasswordManagementViewSet(viewsets.GenericViewSet):
             return [IsAuthenticated()]
         return [AllowAny()]
 
+    def get_throttles(self):
+        if self.action == "password_reset_request":
+            return [EmailThrottle()]
+        elif self.action == "password_reset_confirm":
+            return [LinkTokenThrottle()]
+        elif self.action == "change_password":
+            return [PasswordThrottle()]
+        return [GeneralAnonThrottle(), GeneralUserThrottle()]
+
     def get_serializer_class(self):
         if self.action == "password_reset_request":
             return settings.SERIALIZERS.PASSWORD_RESET_REQUEST
@@ -410,6 +467,13 @@ class UserEmailManagementViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         return [IsAuthenticated()]
 
+    def get_throttles(self):
+        if self.action == "request_new_email":
+            return [PasswordThrottle()]
+        elif self.action == "confirm_new_email":
+            return [OtpThrottle()]
+        return [GeneralAnonThrottle(), GeneralUserThrottle()]
+
     def get_serializer_class(self):
         if self.action == "request_new_email":
             return settings.SERIALIZERS.REQUEST_NEW_EMAIL
@@ -458,6 +522,15 @@ class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
         if self.action == "account_delete":
             return [IsAuthenticated()]
         return [AllowAny()]
+
+    def get_throttles(self):
+        if self.action == "account_recover_request":
+            return [EmailThrottle()]
+        elif self.action == "account_recover_confirm":
+            return [LinkTokenThrottle()]
+        elif self.action == "account_delete":
+            return [PasswordThrottle()]
+        return [GeneralAnonThrottle(), GeneralUserThrottle()]
 
     def get_serializer_class(self):
         if self.action == "account_recover_request":
@@ -516,6 +589,11 @@ class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
 class UserProfileViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
         return [IsAuthenticated()]
+
+    def get_throttles(self):
+        if self.action == "me":
+            return [GeneralUserThrottle()]
+        return [GeneralAnonThrottle(), GeneralUserThrottle()]
 
     def get_serializer_class(self):
         if self.action == "me":
