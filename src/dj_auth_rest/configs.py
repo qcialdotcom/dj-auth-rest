@@ -145,36 +145,6 @@ default_settings: dict[str, ObjDict] = {
                     "USER_RATE": "40/min",
                 }
             ),
-            # Emails a single user/address can trigger (not for confirmation/notification emails)
-            "EMAIL_SENDING": ObjDict(
-                {
-                    "MAX_ATTEMPTS": 1,
-                    "COOLDOWN_MINUTES": 1,
-                }
-            ),
-            # Wrong-guess protection: lock after MAX_ATTEMPTS failures, for COOLDOWN_MINUTES
-            "BRUTE_FORCE": ObjDict(
-                {
-                    "PASSWORD": ObjDict(
-                        {
-                            "MAX_ATTEMPTS": 5,
-                            "COOLDOWN_MINUTES": 30,
-                        }
-                    ),
-                    "OTP": ObjDict(  # TOTP or OTP
-                        {
-                            "MAX_ATTEMPTS": 5,
-                            "COOLDOWN_MINUTES": 30,
-                        }
-                    ),
-                    "LINK_TOKEN": ObjDict(  # uid + token
-                        {
-                            "MAX_ATTEMPTS": 5,
-                            "COOLDOWN_MINUTES": 30,
-                        }
-                    ),
-                }
-            ),
         }
     ),
     "SOCIAL_AUTH": ObjDict(

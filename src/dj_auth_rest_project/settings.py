@@ -129,7 +129,6 @@ _installed_apps = [
     # third-party apps
     "rest_framework",
     "drf_spectacular",
-    "axes",
     "rest_framework_simplejwt.token_blacklist",
     # project apps
     "dj_auth_rest.apps.DjAuthRestConfig",
@@ -238,6 +237,9 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
+    # How many proxies sit between the internet and Django (nginx, Cloudflare, ...).
+    # 0 = none, so DRF uses the real connection IP and ignores X-Forwarded-For.
+    "NUM_PROXIES": int(os.getenv("DJANGO_NUM_PROXIES", "0")),
     "EXCEPTION_HANDLER": "dj_auth_rest.exceptions.user_not_found_exception_handler",
 }
 
@@ -390,19 +392,6 @@ DJ_AUTH_REST = {
         "ENCRYPTION_KEY": _encryption_key,
     }
 }
-
-
-# ====================================
-# django-axes settings
-# ====================================
-
-AXES_HANDLER = "axes.handlers.cache.AxesCacheHandler"
-AXES_LOCKOUT_PARAMETERS = ["username"]
-AXES_FAILURE_LIMIT = "dj_auth_rest.utils.ratelimit.get_failure_limit"
-AXES_COOLOFF_TIME = "dj_auth_rest.utils.ratelimit.get_cooloff_time"
-
-# The API views call axes directly, so its middleware and backend are not used.
-SILENCED_SYSTEM_CHECKS = ["axes.W002", "axes.W003"]
 
 
 # ====================================
