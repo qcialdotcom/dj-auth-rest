@@ -151,31 +151,43 @@ default_settings: dict[str, ObjDict] = {
         {
             "REGISTER": ObjDict(
                 {
-                    "MAX_REQUESTS": 5,
+                    "MAX_ATTEMPTS_PER_IP": 10,
+                    "MAX_ATTEMPTS_PER_USER": 3,  # not strictly needed since the user is not created yet, kept for consistency
                     "COOLDOWN_SECONDS": 3600,
                 }
             ),
-            "EMAIL": ObjDict(
+            "EMAIL": ObjDict(  # endpoints that send emails (resend verification, password reset, etc.)
                 {
-                    "MAX_REQUESTS": 1,
+                    "MAX_ATTEMPTS_PER_IP": 2,
+                    "MAX_ATTEMPTS_PER_USER": 1,
                     "COOLDOWN_SECONDS": 60,
                 }
             ),
-            "CHOOSE_TWO_FACTOR_EMAIL": ObjDict(
+            "CHOOSE_TWO_FACTOR_EMAIL": ObjDict(  # sending the email OTP when choosing the two-factor method
                 {
-                    "MAX_REQUESTS": 1,
+                    "MAX_ATTEMPTS_PER_IP": 2,
+                    "MAX_ATTEMPTS_PER_USER": 1,
                     "COOLDOWN_SECONDS": 60,
                 }
             ),
-            "OTP": ObjDict(
+            "TOKEN": ObjDict(  # verifying uid + token
                 {
-                    "MAX_ATTEMPTS": 20,
-                    "COOLDOWN_SECONDS": 1800,
+                    "MAX_ATTEMPTS_PER_IP": 10,
+                    "MAX_ATTEMPTS_PER_USER": 5,
+                    "COOLDOWN_SECONDS": 300,
+                }
+            ),
+            "OTP": ObjDict(  # verifying email OTP + TOTP codes
+                {
+                    "MAX_ATTEMPTS_PER_IP": 20,
+                    "MAX_ATTEMPTS_PER_USER": 5,
+                    "COOLDOWN_SECONDS": 900,
                 }
             ),
             "PASSWORD": ObjDict(
                 {
-                    "MAX_ATTEMPTS": 5,
+                    "MAX_ATTEMPTS_PER_IP": 10,
+                    "MAX_ATTEMPTS_PER_USER": 5,
                     "COOLDOWN_SECONDS": 900,
                 }
             ),

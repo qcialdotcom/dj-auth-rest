@@ -411,7 +411,7 @@ else:
     _cache = {
         "default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
-            "LOCATION": os.getenv("DJANGO_REDIS_CACHE_URL", "redis://localhost:6379/1"),
+            "LOCATION": os.getenv("DJANGO_REDIS_CACHE_URL"),
         }
     }
 
