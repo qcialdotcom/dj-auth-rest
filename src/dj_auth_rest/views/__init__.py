@@ -55,6 +55,14 @@ from ..utils.email import (
     TwoFactorEnabledEmail,
     TwoFactorOtpEmail,
 )
+from ..utils.ratelimiting import (
+    choose_two_factor_email_ratelimiting,
+    email_ratelimiting,
+    otp_ratelimiting,
+    password_ratelimiting,
+    register_ratelimiting,
+    token_ratelimiting,
+)
 
 
 @extend_schema(tags=["User Registration"])
@@ -74,6 +82,7 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
         return settings.SERIALIZERS.EMPTY
 
     @action(detail=False, methods=["post"])
+    @register_ratelimiting()
     def register(self, request, *args, **kwargs):
         """Register a new user."""
 
@@ -86,6 +95,7 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["post"])
+    @token_ratelimiting(user_field="uid")
     def verify_email(self, request, *args, **kwargs):
         """Verify a user's email address and log the user in."""
 
@@ -100,6 +110,7 @@ class UserRegistrationViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @email_ratelimiting(user_field="email")
     def resend_verification_email(self, request, *args, **kwargs):
         """Resend the email verification email."""
 
@@ -158,6 +169,7 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         return settings.SERIALIZERS.EMPTY
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting(user_field="email")
     def login(self, request, *args, **kwargs):
         """Log in a user."""
 
@@ -172,6 +184,7 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @choose_two_factor_email_ratelimiting(user_field="challenge_token")
     def choose_2fa_method(self, request, *args, **kwargs):
         """Choose a two-factor authentication method."""
 
@@ -186,6 +199,7 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @otp_ratelimiting(user_field="challenge_token")
     def verify_2fa(self, request, *args, **kwargs):
         """Verify a two-factor authentication method."""
 
@@ -268,6 +282,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         return settings.SERIALIZERS.EMPTY
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def enable_2fa(self, request, *args, **kwargs):
         """Enable two-factor authentication."""
 
@@ -281,6 +296,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def disable_2fa(self, request, *args, **kwargs):
         """Disable two-factor authentication."""
 
@@ -311,6 +327,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def totp_create(self, request, *args, **kwargs):
         """Start authenticator app (TOTP) setup."""
 
@@ -320,6 +337,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @otp_ratelimiting()
     def totp_confirm(self, request, *args, **kwargs):
         """Confirm authenticator app (TOTP) setup and receive backup codes."""
 
@@ -333,6 +351,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def totp_request_backup_codes_again(self, request, *args, **kwargs):
         """Generate a new set of backup codes."""
 
@@ -344,6 +363,7 @@ class UserTwoFactorAuthManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def totp_disable(self, request, *args, **kwargs):
         """Disable authenticator app (TOTP)."""
 
@@ -376,6 +396,7 @@ class UserPasswordManagementViewSet(viewsets.GenericViewSet):
         return settings.SERIALIZERS.EMPTY
 
     @action(detail=False, methods=["post"])
+    @email_ratelimiting(user_field="email")
     def password_reset_request(self, request, *args, **kwargs):
         """Request a password reset email."""
 
@@ -390,6 +411,7 @@ class UserPasswordManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @token_ratelimiting(user_field="uid")
     def password_reset_confirm(self, request, *args, **kwargs):
         """Reset the password using the emailed link."""
 
@@ -403,6 +425,7 @@ class UserPasswordManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def change_password(self, request, *args, **kwargs):
         """Change the password of the logged-in user."""
 
@@ -446,6 +469,8 @@ class UserEmailManagementViewSet(viewsets.GenericViewSet):
         return settings.SERIALIZERS.EMPTY
 
     @action(detail=False, methods=["post"])
+    @email_ratelimiting()
+    @password_ratelimiting()
     def request_new_email(self, request, *args, **kwargs):
         """Send a verification code to the new email address."""
 
@@ -460,6 +485,7 @@ class UserEmailManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @otp_ratelimiting()
     def confirm_new_email(self, request, *args, **kwargs):
         """Verify the new-email code and switch the account to the new email."""
 
@@ -499,6 +525,7 @@ class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
         return settings.SERIALIZERS.EMPTY
 
     @action(detail=False, methods=["post"])
+    @email_ratelimiting(user_field="email")
     def account_recover_request(self, request, *args, **kwargs):
         """Request an account recovery email."""
 
@@ -513,6 +540,7 @@ class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @token_ratelimiting(user_field="uid")
     def account_recover_confirm(self, request, *args, **kwargs):
         """Recover a deleted account using the emailed link."""
 
@@ -526,6 +554,7 @@ class UserAccountDeletionAndRecoveryManagementViewSet(viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def account_delete(self, request, *args, **kwargs):
         """Delete the current user's account (recoverable for a limited time)."""
 

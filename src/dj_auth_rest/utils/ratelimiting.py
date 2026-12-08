@@ -22,6 +22,13 @@ from ..constants import RATE_LIMIT_EXCEEDED
 from .email import decode_uid
 from .token import TokenPurpose, get_user_from_challenge_token
 
+REGISTER_PURPOSE = "REGISTER"
+EMAIL_PURPOSE = "EMAIL"
+CHOOSE_TWO_FACTOR_EMAIL_PURPOSE = "CHOOSE_TWO_FACTOR_EMAIL"
+TOKEN_PURPOSE = "TOKEN"
+OTP_PURPOSE = "OTP"
+PASSWORD_PURPOSE = "PASSWORD"
+
 
 class RateLimitExceeded(APIException):
     status_code = status.HTTP_429_TOO_MANY_REQUESTS
@@ -33,6 +40,7 @@ class RateLimitRecord:
     user: str | None
     url_path: str
     last_request_time: datetime
+    purpose: str
     request_count: int = 0
 
 
@@ -99,6 +107,7 @@ def ratelimiting(
     max_ip_attempts: int,
     max_user_attempts: int,
     cooldown_seconds: int,
+    purpose: str,
     count_user_failure_request: bool = False,
     user_field: str | None = None,
 ):
@@ -110,8 +119,10 @@ def ratelimiting(
             user = _get_user(request, user_field)
             user_id = str(user.pk) if user is not None else None
 
-            ip_cache_key = f"ratelimit:{ip}:{url_path}"
-            user_cache_key = f"ratelimit:{user_id}:{url_path}" if user_id else None
+            ip_cache_key = f"ratelimit:{purpose}:{ip}:{url_path}"
+            user_cache_key = (
+                f"ratelimit:{purpose}:{user_id}:{url_path}" if user_id else None
+            )
 
             ip_record = cache.get(ip_cache_key)
             user_record = cache.get(user_cache_key) if user_cache_key else None
@@ -162,6 +173,7 @@ def ratelimiting(
                         ip=ip,
                         user=user_id,
                         url_path=url_path,
+                        purpose=purpose,
                         last_request_time=timezone.now(),
                     )
                     ip_record.request_count += 1
@@ -173,6 +185,7 @@ def ratelimiting(
                             ip=ip,
                             user=user_id,
                             url_path=url_path,
+                            purpose=purpose,
                             last_request_time=timezone.now(),
                         )
                         user_record.request_count += 1
@@ -186,22 +199,121 @@ def ratelimiting(
     return decorator
 
 
-def choose_two_factor_email_ratelimiting(view_func):
-    @wraps(view_func)
-    def wrapper(view, request, *args, **kwargs):
-        from ..models import TwoFactorAuthType
+def register_ratelimiting(user_field: str | None = None):
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(view, request, *args, **kwargs):
+            config = settings.RATELIMITING.REGISTER
+            return ratelimiting(
+                max_ip_attempts=config.MAX_ATTEMPTS_PER_IP,
+                max_user_attempts=config.MAX_ATTEMPTS_PER_USER,
+                cooldown_seconds=config.COOLDOWN_SECONDS,
+                purpose=REGISTER_PURPOSE,
+                count_user_failure_request=False,
+                user_field=user_field,
+            )(view_func)(view, request, *args, **kwargs)
 
-        # Only the email method sends an email
-        if request.data.get("method") != TwoFactorAuthType.EMAIL:
-            return view_func(view, request, *args, **kwargs)
+        return wrapper
 
-        config = settings.RATELIMITING.CHOOSE_TWO_FACTOR_EMAIL
-        return ratelimiting(
-            max_ip_attempts=config.MAX_ATTEMPTS_PER_IP,
-            max_user_attempts=config.MAX_ATTEMPTS_PER_USER,
-            cooldown_seconds=config.COOLDOWN_SECONDS,
-            count_user_failure_request=False,
-            user_field="challenge_token",
-        )(view_func)(view, request, *args, **kwargs)
+    return decorator
 
-    return wrapper
+
+def email_ratelimiting(user_field: str | None = None):
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(view, request, *args, **kwargs):
+            config = settings.RATELIMITING.EMAIL
+            return ratelimiting(
+                max_ip_attempts=config.MAX_ATTEMPTS_PER_IP,
+                max_user_attempts=config.MAX_ATTEMPTS_PER_USER,
+                cooldown_seconds=config.COOLDOWN_SECONDS,
+                purpose=EMAIL_PURPOSE,
+                count_user_failure_request=False,
+                user_field=user_field,
+            )(view_func)(view, request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+def choose_two_factor_email_ratelimiting(user_field: str | None = None):
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(view, request, *args, **kwargs):
+            from ..models import TwoFactorAuthType
+
+            # Only the email method sends an email
+            if request.data.get("method") != TwoFactorAuthType.EMAIL:
+                return view_func(view, request, *args, **kwargs)
+
+            config = settings.RATELIMITING.CHOOSE_TWO_FACTOR_EMAIL
+            return ratelimiting(
+                max_ip_attempts=config.MAX_ATTEMPTS_PER_IP,
+                max_user_attempts=config.MAX_ATTEMPTS_PER_USER,
+                cooldown_seconds=config.COOLDOWN_SECONDS,
+                purpose=CHOOSE_TWO_FACTOR_EMAIL_PURPOSE,
+                count_user_failure_request=False,
+                user_field=user_field,
+            )(view_func)(view, request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+def token_ratelimiting(user_field: str | None = None):
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(view, request, *args, **kwargs):
+            config = settings.RATELIMITING.TOKEN
+            return ratelimiting(
+                max_ip_attempts=config.MAX_ATTEMPTS_PER_IP,
+                max_user_attempts=config.MAX_ATTEMPTS_PER_USER,
+                cooldown_seconds=config.COOLDOWN_SECONDS,
+                purpose=TOKEN_PURPOSE,
+                count_user_failure_request=True,
+                user_field=user_field,
+            )(view_func)(view, request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+def otp_ratelimiting(user_field: str | None = None):
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(view, request, *args, **kwargs):
+            config = settings.RATELIMITING.OTP
+            return ratelimiting(
+                max_ip_attempts=config.MAX_ATTEMPTS_PER_IP,
+                max_user_attempts=config.MAX_ATTEMPTS_PER_USER,
+                cooldown_seconds=config.COOLDOWN_SECONDS,
+                purpose=OTP_PURPOSE,
+                count_user_failure_request=True,
+                user_field=user_field,
+            )(view_func)(view, request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+def password_ratelimiting(user_field: str | None = None):
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(view, request, *args, **kwargs):
+            config = settings.RATELIMITING.PASSWORD
+            return ratelimiting(
+                max_ip_attempts=config.MAX_ATTEMPTS_PER_IP,
+                max_user_attempts=config.MAX_ATTEMPTS_PER_USER,
+                cooldown_seconds=config.COOLDOWN_SECONDS,
+                purpose=PASSWORD_PURPOSE,
+                count_user_failure_request=True,
+                user_field=user_field,
+            )(view_func)(view, request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
