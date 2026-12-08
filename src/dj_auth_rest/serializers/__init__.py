@@ -60,6 +60,7 @@ from ..models import (
     TwoFactorAuth,
     TwoFactorAuthType,
 )
+from ..signals import totp_failed, totp_recovery_code_failed
 from ..utils.email import (
     account_recovery_token_generator,
     decode_uid,
@@ -730,6 +731,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                 )
             if otp:
                 if not Totp.verify_totp_code(user, otp):
+                    totp_failed.send(sender=self.__class__, user=user)
                     raise serializers.ValidationError(
                         {
                             "detail": {
@@ -739,6 +741,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                         }
                     )
             elif not Totp.verify_backup_code(user, backup_code):
+                totp_recovery_code_failed.send(sender=self.__class__, user=user)
                 raise serializers.ValidationError(
                     {
                         "detail": {

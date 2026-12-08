@@ -16,22 +16,27 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from ..configs import settings
+from ..models import TwoFactorAuthType
 from ..signals import (
     account_marked_for_deletion,
     account_restored,
+    email_2fa_sent,
     email_2fa_verified,
     email_changed,
     login_successful,
     logout_successful,
     new_user_registered,
     password_changed,
+    totp_2fa_verified,
     totp_disabled,
     totp_enabled,
+    totp_recovery_code_used,
     totp_recovery_codes_regenerated,
     two_factor_auth_disabled,
     two_factor_auth_enabled,
     user_email_verified,
 )
+from ..throttle import GeneralAnonThrottle, GeneralUserThrottle
 from ..utils.email import (
     AccountDeletionSuccessEmail,
     AccountRecoveryEmail,
@@ -50,7 +55,6 @@ from ..utils.email import (
     TwoFactorEnabledEmail,
     TwoFactorOtpEmail,
 )
-from ..utils.throttle import GeneralAnonThrottle, GeneralUserThrottle
 
 
 @extend_schema(tags=["User Registration"])
@@ -176,6 +180,7 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         serializer.save()
 
         if serializer.otp is not None:
+            email_2fa_sent.send(sender=self.__class__, user=serializer.user)
             TwoFactorOtpEmail(serializer.user, serializer.otp).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -188,7 +193,17 @@ class UserAuthenticationViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
-        email_2fa_verified.send(sender=self.__class__, user=serializer.user)
+        data = serializer.validated_data
+        if data["method"] == TwoFactorAuthType.EMAIL:
+            email_2fa_verified.send(sender=self.__class__, user=serializer.user)
+        else:
+            totp_2fa_verified.send(sender=self.__class__, user=serializer.user)
+            # A backup code was used when no app code was given
+            if not data.get("otp") and data.get("backup_code"):
+                totp_recovery_code_used.send(
+                    sender=self.__class__, user=serializer.user
+                )
+
         LoginNotificationEmail(serializer.user).send()
 
         return Response(serializer.data, status=status.HTTP_200_OK)

@@ -137,12 +137,46 @@ default_settings: dict[str, ObjDict] = {
             "USER_PROFILE": "dj_auth_rest.serializers.UserProfileSerializer",
         }
     ),
-    "RATELIMITING": ObjDict(
+    "THROTTLING": ObjDict(
         {
             "GENERAL": ObjDict(
                 {
                     "ANON_RATE": "40/min",
                     "USER_RATE": "40/min",
+                }
+            ),
+        }
+    ),
+    "RATELIMITING": ObjDict(
+        {
+            "REGISTER": ObjDict(
+                {
+                    "MAX_REQUESTS": 5,
+                    "COOLDOWN_SECONDS": 3600,
+                }
+            ),
+            "EMAIL": ObjDict(
+                {
+                    "MAX_REQUESTS": 1,
+                    "COOLDOWN_SECONDS": 60,
+                }
+            ),
+            "CHOOSE_TWO_FACTOR_EMAIL": ObjDict(
+                {
+                    "MAX_REQUESTS": 1,
+                    "COOLDOWN_SECONDS": 60,
+                }
+            ),
+            "OTP": ObjDict(
+                {
+                    "MAX_ATTEMPTS": 20,
+                    "COOLDOWN_SECONDS": 1800,
+                }
+            ),
+            "PASSWORD": ObjDict(
+                {
+                    "MAX_ATTEMPTS": 5,
+                    "COOLDOWN_SECONDS": 900,
                 }
             ),
         }
