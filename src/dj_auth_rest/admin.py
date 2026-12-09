@@ -14,11 +14,11 @@ from collections.abc import Callable
 from typing import Any
 
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
 from django.db.models import Count, Exists, OuterRef, QuerySet
 from django.http import HttpRequest
 from django.shortcuts import render
 from django.utils.html import format_html
+from rest_framework.exceptions import ValidationError
 
 from .configs import settings
 from .models import (
@@ -186,7 +186,7 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
             except ValidationError as error:
                 self.message_user(
                     request,
-                    f"{user.email}: {' '.join(error.messages)}",
+                    f"{user.email}: {error.detail['detail']['user_message']}",
                     messages.WARNING,
                 )
             else:
@@ -376,7 +376,9 @@ class TotpAdmin(admin.ModelAdmin):
             try:
                 Totp.disable_totp(totp.user)
             except ValidationError as error:
-                self.message_user(request, " ".join(error.messages), messages.WARNING)
+                self.message_user(
+                    request, error.detail["detail"]["user_message"], messages.WARNING
+                )
             else:
                 done += 1
 

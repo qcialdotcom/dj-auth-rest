@@ -8,8 +8,8 @@ Token generation and verification utilities
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractBaseUser
 from django.core import signing
-from django.core.exceptions import ValidationError
 from django.db import models
+from rest_framework.exceptions import ValidationError
 
 from ..configs import settings
 from ..constants import PROVIDER_NOT_AVAILABLE, TOKEN_EXPIRED, TOKEN_INVALID

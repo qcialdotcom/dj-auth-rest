@@ -6,7 +6,8 @@ Fernet-based encryption helpers for dj-auth-rest.
 """
 
 from cryptography.fernet import Fernet, InvalidToken
-from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.exceptions import ImproperlyConfigured
+from rest_framework.exceptions import ValidationError
 
 from ..configs import settings
 from ..constants import TOKEN_INVALID

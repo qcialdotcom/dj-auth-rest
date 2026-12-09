@@ -7,7 +7,7 @@ Django validators for the dj_auth_rest app.
 
 import re
 
-from django.core.exceptions import ValidationError
+from rest_framework.exceptions import ValidationError
 
 from .configs import settings
 from .constants import USERNAME_INVALID_FORMAT

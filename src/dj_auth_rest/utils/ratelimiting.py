@@ -11,9 +11,9 @@ from functools import wraps
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.throttling import BaseThrottle
 
 from ..configs import settings
@@ -52,6 +52,9 @@ def _get_user(request, field_name):
     if request.user.is_authenticated:
         return request.user
 
+    if not isinstance(request.data, dict):
+        return None
+
     value = request.data.get(field_name)
 
     if not value or not isinstance(value, str):
@@ -75,7 +78,7 @@ def _get_user(request, field_name):
         if field_name == "challenge_token":
             return get_user_from_challenge_token(value, TokenPurpose.TWO_FACTOR_AUTH)
 
-    except (ValidationError, ValueError, TypeError, OverflowError):
+    except (ValidationError, ValueError, TypeError, OverflowError, DjangoValidationError):
         return None
 
     return None
@@ -240,7 +243,10 @@ def choose_two_factor_email_ratelimiting(user_field: str | None = None):
             from ..models import TwoFactorAuthType
 
             # Only the email method sends an email
-            if request.data.get("method") != TwoFactorAuthType.EMAIL:
+            if (
+                not isinstance(request.data, dict)
+                or request.data.get("method") != TwoFactorAuthType.EMAIL
+            ):
                 return view_func(view, request, *args, **kwargs)
 
             config = settings.RATELIMITING.CHOOSE_TWO_FACTOR_EMAIL
