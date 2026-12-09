@@ -324,9 +324,9 @@ STATIC_URL = _static_url
 # ====================================
 
 if DEBUG or TESTING:
-    # local MinIO from docker compose
-    _s3_access_key = "minioadmin"
-    _s3_secret_key = "minioadmin123"
+    # local S3Proxy from docker compose
+    _s3_access_key = "bucketadmin"
+    _s3_secret_key = "bucketadmin123"
     _s3_bucket = "dev-bucket"
     _s3_endpoint = "http://localhost:9000"
     _s3_region = "us-east-1"

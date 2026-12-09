@@ -80,6 +80,7 @@ default_settings: dict[str, ObjDict] = {
                     "ABSTRACT": False,
                     "ACCOUNT_DELETION_RETENTION_DAYS": 60,
                     "USERNAME_VALIDATOR_REGEX": r"[a-z][a-z0-9_-]*",
+                    "MAX_DP_SIZE_BYTES": 1 * 1024 * 1024,  # 1 MB
                 }
             ),
             "TOTP": ObjDict(
@@ -135,6 +136,7 @@ default_settings: dict[str, ObjDict] = {
             "ACCOUNT_DELETION_REQUEST": "dj_auth_rest.serializers.AccountDeletionRequestSerializer",
             # User profile
             "USER_PROFILE": "dj_auth_rest.serializers.UserProfileSerializer",
+            "UPLOAD_DP": "dj_auth_rest.serializers.UploadDpSerializer",
         }
     ),
     "THROTTLING": ObjDict(

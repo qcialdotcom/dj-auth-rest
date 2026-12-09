@@ -1,13 +1,16 @@
 services:
-  minio:
-    image: minio/minio
+  s3:
+    image: andrewgaul/s3proxy
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9000:80"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin123
-      MINIO_API_CORS_ALLOW_ORIGIN: "*"
+      S3PROXY_AUTHORIZATION: aws-v2-or-v4
+      S3PROXY_ENDPOINT: http://0.0.0.0:80
+      S3PROXY_IDENTITY: bucketadmin
+      S3PROXY_CREDENTIAL: bucketadmin123
+      S3PROXY_CORS_ALLOW_ALL: "true"
+      S3PROXY_IGNORE_UNKNOWN_HEADERS: "true"
+      JCLOUDS_PROVIDER: filesystem
+      JCLOUDS_FILESYSTEM_BASEDIR: /data
     volumes:
-      - ./minio_data:/data
-    command: server /data --console-address ":9001"
+      - ./s3_data:/data
