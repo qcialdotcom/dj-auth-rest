@@ -6,6 +6,7 @@ Private module for the management command to seed dummy
 data for development and testing.
 
 Management command: `uv run python src/manage.py seed_dj_auth_rest`
+Management command: `uv run python src/manage.py seed_dj_auth_rest --count 50`
 """
 
 from typing import Any

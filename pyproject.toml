@@ -25,6 +25,7 @@ dependencies = [
     "premailer>=3.10.0",
     "pyotp>=2.12.1",
     "requests>=2.34.2",
+    "webauthn>=3.0.1",
 ]
 
 keywords = [

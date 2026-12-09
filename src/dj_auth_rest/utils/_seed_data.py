@@ -5,6 +5,7 @@ dj_auth_rest.utils._seed_data
 Private module for seeding dummy data for development and testing.
 """
 
+import secrets
 from datetime import timedelta
 
 import pyotp
@@ -22,6 +23,7 @@ from ..models import (
     Totp,
     TwoFactorAuth,
     TwoFactorAuthType,
+    WebAuthnCredential,
 )
 from ..utils.encryption import encrypt
 
@@ -128,6 +130,9 @@ def _create_auth_data(user: DjAuthRestUser, index: int) -> None:
         default_method=TwoFactorAuthType.TOTP if has_totp else TwoFactorAuthType.EMAIL,
     )
 
+    if user.is_email_verified and index % 4 == 2:
+        _create_webauthn_credential(user, index)
+
 
 def _create_social_account(
     user: DjAuthRestUser, index: int, provider: SocialAccountProvider
@@ -180,3 +185,30 @@ def _create_totp(user: DjAuthRestUser) -> None:
     secret = pyotp.random_base32()
     Totp.objects.create(user=user, secret_key=encrypt(secret))
     Totp.store_backup_codes(user, BackupCode.generate_backup_codes())
+
+
+def _create_webauthn_credential(user: DjAuthRestUser, index: int) -> None:
+    """
+    Create one dummy passkey.
+
+    The credential id and public key are random bytes, so this passkey is
+    only for showing in the admin. It cannot be used to log in. Some passkeys
+    have never been used (last_used_at is None).
+    """
+    has_been_used = index % 3 != 2
+    is_platform_key = index % 8 == 2
+
+    WebAuthnCredential.objects.create(
+        user=user,
+        name=f"{user.first_name}'s {'phone' if is_platform_key else 'security key'}",
+        credential_id=secrets.token_bytes(32),
+        public_key=secrets.token_bytes(77),
+        sign_count=index % 20 if has_been_used else 0,
+        transports=["internal"] if is_platform_key else ["usb", "nfc"],
+        discoverable=is_platform_key,
+        last_used_at=(
+            timezone.now() - timedelta(days=index % 30, hours=index % 24)
+            if has_been_used
+            else None
+        ),
+    )
