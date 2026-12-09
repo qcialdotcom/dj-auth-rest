@@ -671,6 +671,14 @@ class WebAuthnCredential(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
 
+    class Meta:
+        permissions: ClassVar = [
+            (
+                "admin_action_force_delete_webauthn_credentials",
+                "Can use admin action: force delete passkeys",
+            ),
+        ]
+
     def __str__(self):
         return f"{self.name} ({self.user})"
 

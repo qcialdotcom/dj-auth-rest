@@ -30,6 +30,7 @@ from .models import (
     Totp,
     TwoFactorAuth,
     TwoFactorAuthType,
+    WebAuthnCredential,
 )
 
 PAGE_SIZE = 25
@@ -881,4 +882,89 @@ class SocialAccountLinkedAdmin(admin.ModelAdmin):
                 request,
                 f"{done} social account link(s) force deleted.",
                 messages.SUCCESS,
+            )
+
+
+@admin.register(WebAuthnCredential)
+class WebAuthnCredentialAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "name",
+        "discoverable",
+        "sign_count",
+        "created_at",
+        "last_used_at",
+    )
+    list_filter = ("discoverable", "created_at", "last_used_at")
+    search_fields = ("user__email", "name")
+    date_hierarchy = "created_at"
+    raw_id_fields = ("user",)
+    fields = (
+        "user",
+        "name",
+        "discoverable",
+        "sign_count",
+        "transports",
+        "created_at",
+        "last_used_at",
+    )
+    readonly_fields = fields
+    list_per_page = PAGE_SIZE
+    show_full_result_count = False
+    actions = ("force_delete_webauthn_credentials",)
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
+        return super().get_queryset(request).select_related("user")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: WebAuthnCredential | None = None
+    ) -> bool:
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_force_delete_webauthn_credentials_permission(
+        self, request: HttpRequest
+    ) -> bool:
+        return request.user.has_perm(
+            f"{self.opts.app_label}.admin_action_force_delete_webauthn_credentials"
+        )
+
+    @admin.action(
+        permissions=["force_delete_webauthn_credentials"],
+        description="Force delete selected passkeys (use with caution)",
+    )
+    def force_delete_webauthn_credentials(
+        self, request: HttpRequest, queryset: QuerySet
+    ):
+        """
+        Ask for confirmation, then delete the selected passkeys.
+
+        The admin's own passkeys are skipped.
+        """
+        selected = queryset.exclude(user=request.user).select_related("user")
+
+        if request.POST.get("confirm") != "yes":
+            return render(
+                request,
+                "dj_auth_rest/admin/force_delete_webauthncredential_confirmation.html",
+                {
+                    "items": selected,
+                    "opts": self.model._meta,
+                    "title": "Confirm force delete",
+                },
+            )
+
+        done = 0
+        for item in selected:
+            item.delete()
+            done += 1
+
+        if done:
+            self.message_user(
+                request, f"{done} passkey(s) force deleted.", messages.SUCCESS
             )
