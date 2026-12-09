@@ -1,8 +1,11 @@
+
 services:
   s3:
     image: andrewgaul/s3proxy
+    container_name: s3proxy
+    restart: unless-stopped
     ports:
-      - "9000:80"
+      - "127.0.0.1:9000:80"
     environment:
       S3PROXY_AUTHORIZATION: aws-v2-or-v4
       S3PROXY_ENDPOINT: http://0.0.0.0:80

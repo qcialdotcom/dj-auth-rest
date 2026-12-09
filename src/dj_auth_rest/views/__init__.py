@@ -12,6 +12,7 @@ from django.utils.decorators import method_decorator
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
@@ -581,6 +582,8 @@ class UserProfileViewSet(viewsets.GenericViewSet):
     def get_serializer_class(self):
         if self.action == "me":
             return settings.SERIALIZERS.USER_PROFILE
+        elif self.action == "upload_dp":
+            return settings.SERIALIZERS.UPLOAD_DP
         return settings.SERIALIZERS.EMPTY
 
     @action(detail=False, methods=["get", "put", "patch"])
@@ -597,6 +600,20 @@ class UserProfileViewSet(viewsets.GenericViewSet):
             data=request.data,
             partial=request.method == "PATCH",
         )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="me/upload_dp",
+        parser_classes=[MultiPartParser, FormParser],
+    )
+    def upload_dp(self, request, *args, **kwargs):
+        """Upload or replace the current user's profile picture."""
+
+        serializer = self.get_serializer(request.user, data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)

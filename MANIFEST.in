@@ -1,5 +1,6 @@
 # Development and testing directories
 prune .github
+prune docker
 prune src/tests
 prune helper_html
 prune dist
@@ -8,13 +9,17 @@ prune node_modules
 prune src/dj_auth_rest_project
 
 # Virtual environments and caches
+prune .git
+prune .ignore
 prune .venv
 prune venv
 prune env
 prune .tox
 prune .pytest_cache
 prune .mypy_cache
+prune .ruff_cache
 prune __pycache__
+global-exclude __pycache__ *.py[cod]
 
 # IDE/editor files
 prune .vscode
@@ -30,7 +35,6 @@ exclude src/db.sqlite3
 exclude .env
 exclude .env.*
 exclude .DS_Store
-exclude *.py[cod]
 exclude *.swp
 exclude *.swo
 exclude *~

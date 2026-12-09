@@ -1689,3 +1689,44 @@ class UserProfileSerializer(serializers.Serializer):
             raise serializers.ValidationError(serializers.as_serializer_error(exc))
 
         return instance
+
+
+class UploadDpSerializer(serializers.Serializer):
+    dp = serializers.ImageField(
+        write_only=True,
+        allow_empty_file=False,
+        error_messages={
+            "required": "Please choose an image to upload.",
+            "empty": "The uploaded file is empty.",
+            "invalid_image": "Please upload a valid image (JPEG, PNG, etc.).",
+        },
+    )
+    dp_url = serializers.SerializerMethodField(read_only=True)
+
+    def get_dp_url(self, obj):
+        if not obj.dp:
+            return None
+        return obj.dp.url
+
+    def validate_dp(self, value):
+        max_size = settings.MODEL.USER.MAX_DP_SIZE_BYTES
+        if value.size > max_size:
+            raise serializers.ValidationError(
+                f"Image cannot be larger than {max_size / (1024 * 1024):g} MB."
+            )
+        return value
+
+    def update(self, instance, validated_data):
+        old_name = instance.dp.name if instance.dp else None
+
+        instance.dp = validated_data["dp"]
+        try:
+            instance.save(update_fields=["dp"])
+        except ValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+
+        # Remove the previous image from storage
+        if old_name and old_name != instance.dp.name:
+            instance.dp.storage.delete(old_name)
+
+        return instance
