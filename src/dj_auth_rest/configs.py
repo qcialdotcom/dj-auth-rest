@@ -193,6 +193,14 @@ default_settings: dict[str, ObjDict] = {
             ),
         }
     ),
+    "ADMIN": ObjDict(
+        {
+            "PENDING_USER_ID_SESSION_KEY": "dj_auth_rest_admin_pending_user",
+            "REDIRECT_URL_SESSION_KEY": "dj_auth_rest_admin_pending_next",
+            "ADMIN_OTP_FORM": "dj_auth_rest/admin/login_otp.html",
+            "TOO_MANY_TEMPLATE": "dj_auth_rest/admin/too_many_requests.html",
+        }
+    ),
     "SOCIAL_AUTH": ObjDict(
         {
             "LINKED_ACCOUNT_EMAIL_UPDATE_POLICY": True,
