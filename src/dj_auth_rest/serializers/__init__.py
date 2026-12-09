@@ -1648,6 +1648,14 @@ class UserProfileSerializer(serializers.Serializer):
     is_staff = serializers.BooleanField(read_only=True)
     is_deleted = serializers.BooleanField(read_only=True)
 
+    dp_url = serializers.SerializerMethodField(read_only=True)
+    is_dp_private = serializers.BooleanField()
+
+    def get_dp_url(self, obj):
+        if not obj.dp:
+            return None
+        return obj.dp.url
+
     def validate_username(self, value):
         if not value:
             return None
