@@ -78,7 +78,13 @@ def _get_user(request, field_name):
         if field_name == "challenge_token":
             return get_user_from_challenge_token(value, TokenPurpose.TWO_FACTOR_AUTH)
 
-    except (ValidationError, ValueError, TypeError, OverflowError, DjangoValidationError):
+    except (
+        ValidationError,
+        ValueError,
+        TypeError,
+        OverflowError,
+        DjangoValidationError,
+    ):
         return None
 
     return None
@@ -94,6 +100,35 @@ def _is_block(
         return False
 
     return (timezone.now() - last_request_time).total_seconds() < cooldown_seconds
+
+
+def _is_limited(
+    ip_key: str,
+    user_key: str | None,
+    max_ip_attempts: int,
+    max_user_attempts: int,
+    cooldown_seconds: int,
+) -> bool:
+    ip_record = cache.get(ip_key)
+    user_record = cache.get(user_key) if user_key else None
+
+    return (
+        ip_record is not None
+        and _is_block(
+            max_ip_attempts,
+            ip_record.request_count,
+            ip_record.last_request_time,
+            cooldown_seconds,
+        )
+    ) or (
+        user_record is not None
+        and _is_block(
+            max_user_attempts,
+            user_record.request_count,
+            user_record.last_request_time,
+            cooldown_seconds,
+        )
+    )
 
 
 def _is_user_failure_response(status_code: int) -> bool:
@@ -126,22 +161,12 @@ def ratelimiting(
             ip_record = cache.get(ip_cache_key)
             user_record = cache.get(user_cache_key) if user_cache_key else None
 
-            if (
-                ip_record is not None
-                and _is_block(
-                    max_ip_attempts,
-                    ip_record.request_count,
-                    ip_record.last_request_time,
-                    cooldown_seconds,
-                )
-            ) or (
-                user_record is not None
-                and _is_block(
-                    max_user_attempts,
-                    user_record.request_count,
-                    user_record.last_request_time,
-                    cooldown_seconds,
-                )
+            if _is_limited(
+                ip_cache_key,
+                user_cache_key,
+                max_ip_attempts,
+                max_user_attempts,
+                cooldown_seconds,
             ):
                 raise RateLimitExceeded(
                     {
