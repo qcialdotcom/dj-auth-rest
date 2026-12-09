@@ -1,0 +1,12 @@
+{% extends "admin/login.html" %}
+{% load i18n %}
+
+{% block content %}
+<div id="content-main">
+  <p class="errornote">{% translate "Too many attempts. Please wait a few minutes and try again." %}</p>
+  <p>{% translate "This limit protects the account. If this was you, no action is needed. Repeated failed attempts are logged and blocked." %}</p>
+  <div class="submit-row">
+    <a href="{% url 'admin:login' %}" class="button">{% translate "Back to login" %}</a>
+  </div>
+</div>
+{% endblock %}
