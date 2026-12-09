@@ -9,6 +9,7 @@ import os
 import sys
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
@@ -90,6 +91,8 @@ CORS_ALLOWED_ORIGIN_REGEXES = _cors_allowed_origin_regexes
 # Production security settings
 # ====================================
 
+_https_only = os.getenv("DJANGO_HTTPS_ONLY", "True").lower() == "true"
+
 if not DEBUG and not TESTING:
     CSRF_TRUSTED_ORIGINS = [
         ORIGIN.strip()
@@ -100,16 +103,16 @@ if not DEBUG and not TESTING:
         raise ImproperlyConfigured(
             "DJANGO_CSRF_TRUSTED_ORIGINS environment variable is not set."
         )
-    CSRF_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = _https_only
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
-    SECURE_HSTS_SECONDS = 31536000  # HTTPS for 1 year
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True
-    SECURE_PROXY_SSL_HEADER = ("DJANGO_HTTP_X_FORWARDED_PROTO", "https")
-    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 31536000 if _https_only else 0  # HTTPS for 1 year
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = _https_only
+    SECURE_HSTS_PRELOAD = _https_only
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = _https_only
     SESSION_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = _https_only
     SESSION_EXPIRE_AT_BROWSER_CLOSE = True
     SESSION_SAVE_EVERY_REQUEST = True
     X_FRAME_OPTIONS = "DENY"
@@ -128,6 +131,7 @@ _installed_apps = [
     "django.contrib.staticfiles",
     # third-party apps
     "rest_framework",
+    "corsheaders",
     "drf_spectacular",
     "rest_framework_simplejwt.token_blacklist",
     # project apps
@@ -145,6 +149,7 @@ INSTALLED_APPS = _installed_apps
 # ====================================
 
 _middleware = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -416,3 +421,57 @@ else:
     }
 
 CACHES = _cache
+
+
+# ====================================
+# Logging settings
+# ====================================
+
+if DEBUG or TESTING:
+    os.makedirs(IGNORE_DIR / ".logs", exist_ok=True)
+
+    _log_handler = {
+        "class": "logging.handlers.RotatingFileHandler",
+        "filename": IGNORE_DIR / ".logs" / "dj_auth_rest.log",
+        "maxBytes": 5 * 1024 * 1024,
+        "backupCount": 3,
+        "formatter": "verbose",
+    }
+else:
+    _log_http_url = os.getenv("DJANGO_LOG_HTTPS_URL")
+
+    if not _log_http_url:
+        raise ImproperlyConfigured(
+            "DJANGO_LOG_HTTPS_URL environment variable is required."
+        )
+
+    _parsed_log_url = urlparse(_log_http_url)
+
+    if _parsed_log_url.scheme != "https" or not _parsed_log_url.netloc:
+        raise ImproperlyConfigured("DJANGO_LOG_HTTPS_URL must be a valid https:// URL.")
+
+    _log_handler = {
+        "class": "logging.handlers.HTTPHandler",
+        "host": _parsed_log_url.netloc,
+        "url": _parsed_log_url.path or "/",
+        "method": "POST",
+        "secure": True,
+    }
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{asctime} {levelname} {name} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "main": _log_handler,
+    },
+    "root": {
+        "handlers": ["main"],
+        "level": "INFO",
+    },
+}
