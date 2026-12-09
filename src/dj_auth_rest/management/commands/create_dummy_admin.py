@@ -2,7 +2,7 @@
 dj_auth_rest.management.commands.create_dummy_admin
 ===================================================
 
-Management command: `python src/manage.py create_dummy_admin`
+Management command: `uv run python src/manage.py create_dummy_admin`
 
 Runs migrations and creates a DUMMY admin account for local development.
 """

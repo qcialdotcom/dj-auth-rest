@@ -26,8 +26,8 @@ from ..models import (
 from ..utils.encryption import encrypt
 
 DUMMY_DOMAIN = "example.com"
-ADMIN_EMAIL = f"admin@{DUMMY_DOMAIN}"
-DEFAULT_PASSWORD = "Password123!"
+ADMIN_EMAIL = f"exampleadmin@{DUMMY_DOMAIN}"
+DEFAULT_PASSWORD = "example-password"
 DUMMY_OTP_CODE = "123456"
 
 FIRST_NAMES = ["Alice", "Bob", "Carol", "David", "Eva", "Frank", "Grace", "Hassan"]
@@ -40,9 +40,9 @@ def create_admin_user() -> DjAuthRestUser | None:
 
     admin_user = DjAuthRestUser(
         email=ADMIN_EMAIL,
-        username="admin",
-        first_name="Admin",
-        last_name="User",
+        username="exampleadmin",
+        first_name="Example",
+        last_name="Admin",
         is_staff=True,
         is_superuser=True,
         is_email_verified=True,

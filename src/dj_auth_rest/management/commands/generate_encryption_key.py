@@ -2,7 +2,7 @@
 dj_auth_rest.management.commands.generate_encryption_key
 ========================================================
 
-Management command: `python src/manage.py generate_encryption_key`
+Management command: `uv run python src/manage.py generate_encryption_key`
 """
 
 from typing import Any
