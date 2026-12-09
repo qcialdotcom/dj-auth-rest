@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DJ Auth REST</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: #f4f5f7;
+        color: #111827;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        margin: 16px;
+        padding: 40px 32px;
+        text-align: center;
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.75rem;
+      }
+      p {
+        margin: 0 0 28px;
+        color: #6b7280;
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      a {
+        display: block;
+        padding: 14px 20px;
+        border-radius: 10px;
+        font-weight: 600;
+        text-decoration: none;
+        transition:
+          transform 0.1s,
+          opacity 0.2s;
+      }
+      a:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+      .primary {
+        background: #4f46e5;
+        color: #fff;
+      }
+      .secondary {
+        background: #eef2ff;
+        color: #4338ca;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #0f172a;
+          color: #f1f5f9;
+        }
+        .card {
+          background: #1e293b;
+          box-shadow: none;
+        }
+        p {
+          color: #94a3b8;
+        }
+        .secondary {
+          background: #334155;
+          color: #e0e7ff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>DJ Auth REST</h1>
+      <p>Where do you want to go?</p>
+      <div class="actions">
+        <a class="primary" href="{% url 'admin:index' %}">Admin</a>
+        <a class="secondary" href="{% url 'docs' %}">Swagger Docs</a>
+      </div>
+    </div>
+  </body>
+</html>

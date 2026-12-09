@@ -566,7 +566,7 @@ class EmailOtp(models.Model):
                     raise ValidationError(
                         {
                             "detail": {
-                                "user_message": f"A code was sent a short time ago. Please wait {wait_seconds} seconds and try again.",
+                                "user_message": f"A otp code was sent a short time ago. Please wait {wait_seconds} seconds and try again.",
                                 "developer_message": f"{OTP_COOLDOWN_ACTIVE}: Wait {wait_seconds} seconds before asking for a new code.",
                             }
                         }
