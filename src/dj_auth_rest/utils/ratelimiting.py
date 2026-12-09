@@ -13,12 +13,12 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from rest_framework import status
 from rest_framework.exceptions import APIException
 from rest_framework.throttling import BaseThrottle
 
 from ..configs import settings
 from ..constants import RATE_LIMIT_EXCEEDED
+from ..exceptions import RateLimitExceeded
 from .email import decode_uid
 from .token import TokenPurpose, get_user_from_challenge_token
 
@@ -28,10 +28,6 @@ CHOOSE_TWO_FACTOR_EMAIL_PURPOSE = "CHOOSE_TWO_FACTOR_EMAIL"
 TOKEN_PURPOSE = "TOKEN"
 OTP_PURPOSE = "OTP"
 PASSWORD_PURPOSE = "PASSWORD"
-
-
-class RateLimitExceeded(APIException):
-    status_code = status.HTTP_429_TOO_MANY_REQUESTS
 
 
 @dataclass
