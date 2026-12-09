@@ -78,17 +78,18 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
         "password",
         "is_active",
         "is_email_verified",
-        "is_banned",
         "is_deleted",
         "deleted_at",
         "last_login",
         "date_joined",
+        "dp_preview",
     )
 
     # Layout of the form when editing an existing user
     fieldsets = (
         (None, {"fields": ("email", "username", "password")}),
         ("Personal info", {"fields": ("first_name", "last_name")}),
+        ("Profile picture", {"fields": ("dp_preview", "dp", "is_dp_private")}),
         (
             "Status",
             {
@@ -128,6 +129,29 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
+    @admin.display(description="Current picture")
+    def dp_preview(self, obj: DjAuthRestUser) -> str:
+        """Show the user's profile picture as a small image."""
+        if not obj.dp:
+            return "-"
+        return format_html(
+            '<img src="{}" style="max-height:150px;max-width:150px;border-radius:8px;" />',
+            obj.dp.url,
+        )
+
+    def get_readonly_fields(
+        self, request: HttpRequest, obj: DjAuthRestUser | None = None
+    ) -> Any:
+        """
+        Make is_banned, is_staff and is_superuser read-only when an admin views their own account.
+
+        This stops an admin from banning themselves or removing their own access.
+        """
+        readonly = super().get_readonly_fields(request, obj)
+        if obj is not None and obj.pk == request.user.pk:
+            return (*readonly, "is_banned", "is_staff", "is_superuser")
+        return readonly
+
     def get_fieldsets(
         self, request: HttpRequest, obj: DjAuthRestUser | None = None
     ) -> Any:
@@ -136,10 +160,30 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
 
         If obj is None, the admin is creating a new user, so show the simple add form.
         Otherwise, show the full edit form.
+
+        For a superuser, groups and user permissions are hidden, because a superuser already has every permission.
         """
         if obj is None:
             return self.add_fieldsets
-        return super().get_fieldsets(request, obj)
+
+        fieldsets = super().get_fieldsets(request, obj)
+        if not obj.is_superuser:
+            return fieldsets
+
+        return tuple(
+            (
+                name,
+                {
+                    **options,
+                    "fields": tuple(
+                        field
+                        for field in options["fields"]
+                        if field not in ("groups", "user_permissions")
+                    ),
+                },
+            )
+            for name, options in fieldsets
+        )
 
     def save_model(
         self,
