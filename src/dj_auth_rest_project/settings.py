@@ -320,12 +320,61 @@ STATIC_URL = _static_url
 
 
 # ====================================
-# Media files configuration
+# Storage (media files)
 # ====================================
 
-MEDIA_URL = "/media/"
+if DEBUG or TESTING:
+    # local MinIO from docker compose
+    _s3_access_key = "minioadmin"
+    _s3_secret_key = "minioadmin123"
+    _s3_bucket = "dev-bucket"
+    _s3_endpoint = "http://localhost:9000"
+    _s3_region = "us-east-1"
+    _s3_url_expire_in_seconds = 600
+else:
+    _s3_access_key = os.getenv("DJANGO_S3_ACCESS_KEY_ID")
+    _s3_secret_key = os.getenv("DJANGO_S3_SECRET_ACCESS_KEY")
+    _s3_bucket = os.getenv("DJANGO_S3_BUCKET_NAME")
+    _s3_endpoint = os.getenv("DJANGO_S3_ENDPOINT_URL") or None
+    _s3_region = os.getenv("DJANGO_S3_REGION_NAME")
+    _s3_url_expire_in_seconds = int(os.getenv("DJANGO_S3_URL_EXPIRE_IN_SECONDS", "600"))
 
-MEDIA_ROOT = BASE_DIR / "media"
+    if not _s3_access_key:
+        raise ImproperlyConfigured(
+            "DJANGO_S3_ACCESS_KEY_ID environment variable is required."
+        )
+    if not _s3_secret_key:
+        raise ImproperlyConfigured(
+            "DJANGO_S3_SECRET_ACCESS_KEY environment variable is required."
+        )
+    if not _s3_bucket:
+        raise ImproperlyConfigured(
+            "DJANGO_S3_BUCKET_NAME environment variable is required."
+        )
+    if not _s3_region:
+        raise ImproperlyConfigured(
+            "DJANGO_S3_REGION_NAME environment variable is required."
+        )
+
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "access_key": _s3_access_key,
+            "secret_key": _s3_secret_key,
+            "bucket_name": _s3_bucket,
+            "endpoint_url": _s3_endpoint,
+            "region_name": _s3_region,
+            "signature_version": "s3v4",
+            "addressing_style": "path" if _s3_endpoint else "virtual",
+            "default_acl": None,  # keep objects private
+            "querystring_auth": True,  # URLs are presigned
+            "querystring_expire": _s3_url_expire_in_seconds,
+            "file_overwrite": False,
+        },
+    },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
 
 # ====================================
