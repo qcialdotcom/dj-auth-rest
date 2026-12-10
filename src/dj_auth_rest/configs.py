@@ -80,7 +80,21 @@ default_settings: dict[str, ObjDict] = {
                     "ABSTRACT": False,
                     "ACCOUNT_DELETION_RETENTION_DAYS": 60,
                     "USERNAME_VALIDATOR_REGEX": r"[a-z][a-z0-9_-]*",
+                    "IMAGE_UPLOAD_FOLDER": ObjDict(
+                        {
+                            "TEMPORARY": "temp_uploads/",
+                            "PROFILE_PICTURE": "display_pictures/",
+                        }
+                    ),
                     "MAX_DP_SIZE_BYTES": 1 * 1024 * 1024,  # 1 MB
+                    "USE_PRESIGNED_DP_UPLOAD": False,  # True means direct upload to S3, False means upload to Django server first then to S3
+                    "ALLOWED_DP_TYPES": ObjDict(
+                        {
+                            "image/jpeg": "jpg",
+                            "image/png": "png",
+                            "image/webp": "webp",
+                        }
+                    ),
                 }
             ),
             "TOTP": ObjDict(
@@ -136,7 +150,9 @@ default_settings: dict[str, ObjDict] = {
             "ACCOUNT_DELETION_REQUEST": "dj_auth_rest.serializers.AccountDeletionRequestSerializer",
             # User profile
             "USER_PROFILE": "dj_auth_rest.serializers.UserProfileSerializer",
-            "UPLOAD_DP": "dj_auth_rest.serializers.UploadDpSerializer",
+            "DP_SERVER_UPLOAD": "dj_auth_rest.serializers.DpServerUploadSerializer",
+            "DP_PRESIGNED_UPLOAD_URL": "dj_auth_rest.serializers.DpPresignedUploadUrlSerializer",
+            "DP_PRESIGNED_UPLOAD_CONFIRM": "dj_auth_rest.serializers.DpPresignedUploadConfirmSerializer",
         }
     ),
     "THROTTLING": ObjDict(

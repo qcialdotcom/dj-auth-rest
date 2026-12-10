@@ -47,7 +47,11 @@ class DjAuthRestUser(AbstractUser):
         validators=[validate_username],
     )
 
-    dp = models.ImageField(upload_to="dp/", null=True, blank=True)
+    dp = models.ImageField(
+        upload_to=settings.MODEL.USER.IMAGE_UPLOAD_FOLDER.PROFILE_PICTURE,
+        null=True,
+        blank=True,
+    )
     is_dp_private = models.BooleanField(default=False)
 
     is_active = models.BooleanField(default=False, db_index=True)

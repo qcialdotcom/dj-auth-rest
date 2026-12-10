@@ -98,7 +98,11 @@ class Migration(migrations.Migration):
                     ),
                     (
                         "dp",
-                        models.ImageField(blank=True, null=True, upload_to="dp/"),
+                        models.ImageField(
+                            blank=True,
+                            null=True,
+                            upload_to=dj_auth_rest_settings.MODEL.USER.IMAGE_UPLOAD_FOLDER.PROFILE_PICTURE,
+                        ),
                     ),
                     ("is_dp_private", models.BooleanField(default=False)),
                     ("is_active", models.BooleanField(db_index=True, default=False)),

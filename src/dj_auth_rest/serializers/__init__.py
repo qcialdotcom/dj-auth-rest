@@ -5,11 +5,14 @@ dj_auth_rest.serializers
 Serializers for dj_auth_rest.
 """
 
+import uuid
 from urllib.parse import parse_qs, urlparse
 
+from botocore.exceptions import ClientError
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
+from django.core.files.storage import default_storage
 from django.core.validators import RegexValidator
 from django.db import transaction
 from rest_framework import serializers
@@ -29,6 +32,10 @@ from ..constants import (
     ACCOUNT_INACTIVE,
     ALREADY_AUTHENTICATED,
     BACKUP_CODE_INVALID,
+    DP_KEY_INVALID,
+    DP_NOT_FOUND,
+    DP_TOO_LARGE,
+    DP_TYPE_INVALID,
     EMAIL_ALREADY_REGISTERED,
     EMAIL_ALREADY_VERIFIED,
     EMAIL_CHANGE_NOT_STARTED,
@@ -1651,7 +1658,7 @@ class UserProfileSerializer(serializers.Serializer):
     dp_url = serializers.SerializerMethodField(read_only=True)
     is_dp_private = serializers.BooleanField()
 
-    def get_dp_url(self, obj):
+    def get_dp_url(self, obj) -> str | None:
         if not obj.dp:
             return None
         return obj.dp.url
@@ -1691,28 +1698,53 @@ class UserProfileSerializer(serializers.Serializer):
         return instance
 
 
-class UploadDpSerializer(serializers.Serializer):
+def _allowed_dp_types_label():
+    types = [
+        content_type.split("/")[-1].upper()
+        for content_type in settings.MODEL.USER.ALLOWED_DP_TYPES
+    ]
+    if len(types) == 1:
+        return types[0]
+    return f"{', '.join(types[:-1])} or {types[-1]}"
+
+
+class DpServerUploadSerializer(serializers.Serializer):
     dp = serializers.ImageField(
         write_only=True,
         allow_empty_file=False,
         error_messages={
             "required": "Please choose an image to upload.",
             "empty": "The uploaded file is empty.",
-            "invalid_image": "Please upload a valid image (JPEG, PNG, etc.).",
+            "invalid_image": f"Please upload a valid image ({_allowed_dp_types_label()}).",
         },
     )
     dp_url = serializers.SerializerMethodField(read_only=True)
 
-    def get_dp_url(self, obj):
+    def get_dp_url(self, obj) -> str | None:
         if not obj.dp:
             return None
         return obj.dp.url
 
     def validate_dp(self, value):
+        if value.content_type not in settings.MODEL.USER.ALLOWED_DP_TYPES:
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": f"Please upload a {_allowed_dp_types_label()} image.",
+                        "developer_message": f"{DP_TYPE_INVALID}: Ask the user to choose an image in an allowed format.",
+                    }
+                }
+            )
+
         max_size = settings.MODEL.USER.MAX_DP_SIZE_BYTES
         if value.size > max_size:
             raise serializers.ValidationError(
-                f"Image cannot be larger than {max_size / (1024 * 1024):g} MB."
+                {
+                    "detail": {
+                        "user_message": f"Image cannot be larger than {max_size / (1024 * 1024):g} MB.",
+                        "developer_message": f"{DP_TOO_LARGE}: Ask the user to choose a smaller image.",
+                    }
+                }
             )
         return value
 
@@ -1727,6 +1759,180 @@ class UploadDpSerializer(serializers.Serializer):
 
         # Remove the previous image from storage
         if old_name and old_name != instance.dp.name:
+            instance.dp.storage.delete(old_name)
+
+        return instance
+
+
+def _storage_client():
+    return default_storage.connection.meta.client, default_storage.bucket_name
+
+
+def _image_type(header):
+    if header.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+        return "image/webp"
+    if header.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if header.startswith(b"BM"):
+        return "image/bmp"
+    if header.startswith((b"II*\x00", b"MM\x00*")):
+        return "image/tiff"
+    if header.startswith(b"\x00\x00\x01\x00"):
+        return "image/x-icon"
+    if header[4:8] == b"ftyp":
+        if header[8:12] in (b"avif", b"avis"):
+            return "image/avif"
+        if header[8:12] in (b"heic", b"heix", b"hevc", b"hevx"):
+            return "image/heic"
+        if header[8:12] in (b"mif1", b"msf1"):
+            return "image/heif"
+    return None
+
+
+class DpPresignedUploadUrlSerializer(serializers.Serializer):
+    content_type = serializers.ChoiceField(
+        choices=list(settings.MODEL.USER.ALLOWED_DP_TYPES),
+        write_only=True,
+        error_messages={
+            "required": "Please tell us the image type.",
+            "invalid_choice": f"Please upload a {_allowed_dp_types_label()} image.",
+        },
+    )
+    upload_url = serializers.CharField(read_only=True)
+    key = serializers.CharField(read_only=True)
+    expires_in = serializers.IntegerField(read_only=True)
+
+    def create(self, validated_data):
+        user = self.context["request"].user
+        content_type = validated_data["content_type"]
+        extension = settings.MODEL.USER.ALLOWED_DP_TYPES[content_type]
+        folder = settings.MODEL.USER.IMAGE_UPLOAD_FOLDER.TEMPORARY
+        key = f"{folder}{user.pk}/{uuid.uuid4().hex}.{extension}"
+
+        client, bucket = _storage_client()
+        expires_in = default_storage.querystring_expire
+        upload_url = client.generate_presigned_url(
+            "put_object",
+            Params={"Bucket": bucket, "Key": key, "ContentType": content_type},
+            ExpiresIn=expires_in,
+        )
+        return {"upload_url": upload_url, "key": key, "expires_in": expires_in}
+
+
+class DpPresignedUploadConfirmSerializer(serializers.Serializer):
+    key = serializers.CharField(
+        write_only=True,
+        error_messages={
+            "required": "The uploaded image key is missing.",
+            "blank": "The uploaded image key is missing.",
+        },
+    )
+    dp_url = serializers.SerializerMethodField(read_only=True)
+
+    def get_dp_url(self, obj) -> str | None:
+        if not obj.dp:
+            return None
+        return obj.dp.url
+
+    def validate_key(self, value):
+        user = self.context["request"].user
+        folder = settings.MODEL.USER.IMAGE_UPLOAD_FOLDER.TEMPORARY
+        if ".." in value or not value.startswith(f"{folder}{user.pk}/"):
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "This image could not be used. Please upload it again.",
+                        "developer_message": f"{DP_KEY_INVALID}: Send the key returned by the presigned upload URL endpoint.",
+                    }
+                }
+            )
+
+        client, bucket = _storage_client()
+        try:
+            # Read only the first 12 bytes of the file. This also tells us the full file size.
+            head = client.get_object(Bucket=bucket, Key=value, Range="bytes=0-11")
+        except ClientError:
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "We could not find the uploaded image. Please upload it again.",
+                        "developer_message": f"{DP_NOT_FOUND}: Upload the file to the presigned URL before confirming.",
+                    }
+                }
+            )
+
+        max_size = settings.MODEL.USER.MAX_DP_SIZE_BYTES
+        if int(head["ContentRange"].split("/")[-1]) > max_size:
+            client.delete_object(Bucket=bucket, Key=value)
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": f"Image cannot be larger than {max_size / (1024 * 1024):g} MB.",
+                        "developer_message": f"{DP_TOO_LARGE}: Ask the user to choose a smaller image.",
+                    }
+                }
+            )
+
+        # Check what the file really is. Do not trust the type sent by the user.
+        content_type = _image_type(head["Body"].read())
+
+        if content_type not in settings.MODEL.USER.ALLOWED_DP_TYPES:
+            client.delete_object(Bucket=bucket, Key=value)
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": f"Please upload a {_allowed_dp_types_label()} image.",
+                        "developer_message": f"{DP_TYPE_INVALID}: Upload a valid image in an allowed format.",
+                    }
+                }
+            )
+
+        return {"temp_key": value, "etag": head["ETag"], "content_type": content_type}
+
+    def update(self, instance, validated_data):
+        upload = validated_data["key"]
+        old_name = instance.dp.name if instance.dp else None
+        extension = settings.MODEL.USER.ALLOWED_DP_TYPES[upload["content_type"]]
+        folder = settings.MODEL.USER.IMAGE_UPLOAD_FOLDER.PROFILE_PICTURE
+        new_name = f"{folder}{instance.pk}/{uuid.uuid4().hex}.{extension}"
+
+        # Copy the file to a new place. The user cannot upload to this new place.
+        # If the file was changed after we checked it, the copy will fail.
+        client, bucket = _storage_client()
+        try:
+            client.copy_object(
+                Bucket=bucket,
+                Key=new_name,
+                CopySource={"Bucket": bucket, "Key": upload["temp_key"]},
+                CopySourceIfMatch=upload["etag"],
+                ContentType=upload["content_type"],
+                MetadataDirective="REPLACE",
+            )
+        except ClientError:
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "This image could not be used. Please upload it again.",
+                        "developer_message": f"{DP_NOT_FOUND}: Upload the file again.",
+                    }
+                }
+            )
+
+        instance.dp.name = new_name
+        try:
+            instance.save(update_fields=["dp"])
+        except ValidationError as exc:
+            client.delete_object(Bucket=bucket, Key=new_name)
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+
+        client.delete_object(Bucket=bucket, Key=upload["temp_key"])
+
+        # Remove the previous image from storage
+        if old_name:
             instance.dp.storage.delete(old_name)
 
         return instance
