@@ -5,14 +5,11 @@ dj_auth_rest.utils.ratelimiting
 Rate limiting utility functions for dj_auth_rest
 """
 
-from dataclasses import dataclass
-from datetime import datetime
 from functools import wraps
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.throttling import BaseThrottle
 
@@ -28,16 +25,6 @@ CHOOSE_TWO_FACTOR_EMAIL_PURPOSE = "CHOOSE_TWO_FACTOR_EMAIL"
 TOKEN_PURPOSE = "TOKEN"
 OTP_PURPOSE = "OTP"
 PASSWORD_PURPOSE = "PASSWORD"
-
-
-@dataclass
-class RateLimitRecord:
-    ip: str
-    user: str | None
-    url_path: str
-    last_request_time: datetime
-    purpose: str
-    request_count: int = 0
 
 
 def _get_client_ip(request) -> str:
@@ -90,45 +77,60 @@ def _get_user(request, field_name):
     return None
 
 
-def _is_block(
-    max_requests_allowed: int,
-    request_count: int,
-    last_request_time: datetime,
-    cooldown_seconds: int,
-) -> bool:
-    if request_count < max_requests_allowed:
-        return False
+def _incr(key: str, cooldown_seconds: int) -> int:
+    """Atomically add 1 to the counter at key and return the new count."""
+    if cache.add(key, 1, timeout=cooldown_seconds):
+        return 1
 
-    return (timezone.now() - last_request_time).total_seconds() < cooldown_seconds
+    try:
+        return cache.incr(key)
+    except ValueError:  # key expired between add and incr
+        cache.set(key, 1, timeout=cooldown_seconds)
+        return 1
 
 
-def _is_limited(
+def _release_attempt(*keys: str | None) -> None:
+    """Give back an attempt taken by _acquire_attempt."""
+    for key in keys:
+        if key is None:
+            continue
+
+        try:
+            cache.decr(key)
+        except ValueError:  # key already expired
+            pass
+
+
+def _acquire_attempt(
     ip_key: str,
     user_key: str | None,
     max_ip_attempts: int,
     max_user_attempts: int,
     cooldown_seconds: int,
 ) -> bool:
-    ip_record = cache.get(ip_key)
-    user_record = cache.get(user_key) if user_key else None
+    """
+    Atomically take one attempt on the ip and user counters.
 
-    return (
-        ip_record is not None
-        and _is_block(
-            max_ip_attempts,
-            ip_record.request_count,
-            ip_record.last_request_time,
-            cooldown_seconds,
-        )
-    ) or (
-        user_record is not None
-        and _is_block(
-            max_user_attempts,
-            user_record.request_count,
-            user_record.last_request_time,
-            cooldown_seconds,
-        )
-    )
+    Returns False, with nothing taken, when either counter is already at its
+    limit. Because the attempt is taken before the work runs, parallel requests
+    cannot all slip past the limit.
+    """
+    taken = []
+
+    for key, limit in ((ip_key, max_ip_attempts), (user_key, max_user_attempts)):
+        if key is None:
+            continue
+
+        taken.append(key)
+
+        if _incr(key, cooldown_seconds) > limit:
+            _release_attempt(*taken)
+            return False
+
+    for key in taken:
+        cache.touch(key, cooldown_seconds)  # cooldown counts from the last attempt
+
+    return True
 
 
 def _is_user_failure_response(status_code: int) -> bool:
@@ -158,10 +160,7 @@ def ratelimiting(
                 f"ratelimit:{purpose}:{user_id}:{url_path}" if user_id else None
             )
 
-            ip_record = cache.get(ip_cache_key)
-            user_record = cache.get(user_cache_key) if user_cache_key else None
-
-            if _is_limited(
+            if not _acquire_attempt(
                 ip_cache_key,
                 user_cache_key,
                 max_ip_attempts,
@@ -192,29 +191,9 @@ def ratelimiting(
                     user_failed = _is_user_failure_response(exc.status_code)
                 raise
             finally:
-                if not server_error and user_failed == count_user_failure_request:
-                    ip_record = ip_record or RateLimitRecord(
-                        ip=ip,
-                        user=user_id,
-                        url_path=url_path,
-                        purpose=purpose,
-                        last_request_time=timezone.now(),
-                    )
-                    ip_record.request_count += 1
-                    ip_record.last_request_time = timezone.now()
-                    cache.set(ip_cache_key, ip_record, timeout=cooldown_seconds)
-
-                    if user_cache_key:
-                        user_record = user_record or RateLimitRecord(
-                            ip=ip,
-                            user=user_id,
-                            url_path=url_path,
-                            purpose=purpose,
-                            last_request_time=timezone.now(),
-                        )
-                        user_record.request_count += 1
-                        user_record.last_request_time = timezone.now()
-                        cache.set(user_cache_key, user_record, timeout=cooldown_seconds)
+                # The attempt was already taken above; give it back when it should not count.
+                if server_error or user_failed != count_user_failure_request:
+                    _release_attempt(ip_cache_key, user_cache_key)
 
             return response
 

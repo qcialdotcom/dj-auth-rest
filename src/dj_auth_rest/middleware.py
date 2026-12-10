@@ -8,18 +8,16 @@ Email OTP login for the Django admin and Rate limiting for login and OTP verific
 from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth import REDIRECT_FIELD_NAME, get_user_model, login
-from django.core.cache import cache
 from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import NoReverseMatch, reverse
-from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from rest_framework.exceptions import ValidationError
 
 from .configs import settings
 from .models import EmailOtp, Purpose
 from .utils.email import TwoFactorOtpEmail
-from .utils.ratelimiting import RateLimitRecord, _get_client_ip, _is_limited
+from .utils.ratelimiting import _acquire_attempt, _get_client_ip, _release_attempt
 
 ADMIN_LOGIN_PURPOSE = "ADMIN_LOGIN"
 ADMIN_OTP_PURPOSE = "ADMIN_OTP"
@@ -47,28 +45,6 @@ def _get_user_by_email(email):
     email_field = user_model.get_email_field_name()
 
     return user_model.objects.filter(**{f"{email_field}__iexact": email}).first()
-
-
-def _count_failure(
-    keys: list[str],
-    *,
-    ip: str,
-    user_id: str | None,
-    url_path: str,
-    purpose: str,
-    cooldown_seconds: int,
-) -> None:
-    for key in keys:
-        record = cache.get(key) or RateLimitRecord(
-            ip=ip,
-            user=user_id,
-            url_path=url_path,
-            purpose=purpose,
-            last_request_time=timezone.now(),
-        )
-        record.request_count += 1
-        record.last_request_time = timezone.now()
-        cache.set(key, record, timeout=cooldown_seconds)
 
 
 def _render_login(request, form) -> TemplateResponse:
@@ -156,7 +132,7 @@ class AdminLoginRateLimitAndEmailTwoFactorAuthMiddleware:
             else None
         )
 
-        if _is_limited(
+        if not _acquire_attempt(
             ip_key,
             user_key,
             config.MAX_ATTEMPTS_PER_IP,
@@ -168,15 +144,9 @@ class AdminLoginRateLimitAndEmailTwoFactorAuthMiddleware:
         form = AdminAuthenticationForm(request, data=request.POST)
 
         if not form.is_valid():
-            _count_failure(
-                [key for key in (ip_key, user_key) if key],
-                ip=ip,
-                user_id=candidate_id,
-                url_path=login_path,
-                purpose=ADMIN_LOGIN_PURPOSE,
-                cooldown_seconds=config.COOLDOWN_SECONDS,
-            )
             return _render_login(request, form)
+
+        _release_attempt(ip_key, user_key)  # only failed attempts count
 
         user = form.get_user()
 
@@ -202,7 +172,7 @@ class AdminLoginRateLimitAndEmailTwoFactorAuthMiddleware:
         ip_key = f"ratelimit:{ADMIN_OTP_PURPOSE}:{ip}:{login_path}"
         user_key = f"ratelimit:{ADMIN_OTP_PURPOSE}:{user.pk}:{login_path}"
 
-        if _is_limited(
+        if not _acquire_attempt(
             ip_key,
             user_key,
             config.MAX_ATTEMPTS_PER_IP,
@@ -218,15 +188,9 @@ class AdminLoginRateLimitAndEmailTwoFactorAuthMiddleware:
             or len(otp) > settings.MODEL.EMAIL_OTP.LENGTH
             or not EmailOtp.is_otp_valid(otp, user, Purpose.TWO_FACTOR_AUTH)
         ):
-            _count_failure(
-                [ip_key, user_key],
-                ip=ip,
-                user_id=str(user.pk),
-                url_path=login_path,
-                purpose=ADMIN_OTP_PURPOSE,
-                cooldown_seconds=config.COOLDOWN_SECONDS,
-            )
             return _render_otp(request, login_path, "Invalid or expired code.")
+
+        _release_attempt(ip_key, user_key)  # only failed attempts count
 
         next_url = request.session.pop(settings.ADMIN.REDIRECT_URL_SESSION_KEY, "")
         request.session.pop(settings.ADMIN.PENDING_USER_ID_SESSION_KEY, None)
