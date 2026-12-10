@@ -302,6 +302,8 @@ USE_TZ = True
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+os.makedirs(BASE_DIR / "static", exist_ok=True)
+
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
 if DEBUG or TESTING:
