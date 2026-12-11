@@ -1848,6 +1848,7 @@ class DpPresignedUploadUrlSerializer(serializers.Serializer):
         },
     )
     upload_url = serializers.CharField(read_only=True)
+    fields = serializers.DictField(child=serializers.CharField(), read_only=True)
     key = serializers.CharField(read_only=True)
     expires_in = serializers.IntegerField(read_only=True)
 
@@ -1860,12 +1861,22 @@ class DpPresignedUploadUrlSerializer(serializers.Serializer):
 
         client, bucket = _storage_client()
         expires_in = default_storage.querystring_expire
-        upload_url = client.generate_presigned_url(
-            "put_object",
-            Params={"Bucket": bucket, "Key": key, "ContentType": content_type},
+        post = client.generate_presigned_post(
+            Bucket=bucket,
+            Key=key,
+            Fields={"Content-Type": content_type},
+            Conditions=[
+                {"Content-Type": content_type},
+                ["content-length-range", 1, settings.MODEL.USER.MAX_DP_SIZE_BYTES],
+            ],
             ExpiresIn=expires_in,
         )
-        return {"upload_url": upload_url, "key": key, "expires_in": expires_in}
+        return {
+            "upload_url": post["url"],
+            "fields": post["fields"],
+            "key": key,
+            "expires_in": expires_in,
+        }
 
 
 class DpPresignedUploadConfirmSerializer(serializers.Serializer):
