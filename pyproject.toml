@@ -47,7 +47,7 @@ keywords = [
 ]
 
 classifiers = [
-    "Development Status :: 1 - Planning",
+    "Development Status :: 4 - Beta",
     "Framework :: Django",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
