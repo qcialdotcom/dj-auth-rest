@@ -1622,6 +1622,66 @@ class AccountDeletionRequestSerializer(serializers.Serializer):
 # =======================================
 
 
+def _allowed_dp_types_label():
+    types = [
+        content_type.split("/")[-1].upper()
+        for content_type in settings.MODEL.USER.ALLOWED_DP_TYPES
+    ]
+    if len(types) == 1:
+        return types[0]
+    return f"{', '.join(types[:-1])} or {types[-1]}"
+
+
+def _storage_client():
+    return default_storage.connection.meta.client, default_storage.bucket_name
+
+
+def _dp_url(dp):
+    """
+    Always return a presigned URL for the DP, even if the storage is set to
+    unsigned URLs (querystring_auth=False). The expiry comes from
+    DP_QUERYSTRING_EXPIRATION_SECONDS, not from the storage default.
+    """
+    if not dp:
+        return None
+    client, bucket = _storage_client()
+    return client.generate_presigned_url(
+        "get_object",
+        Params={"Bucket": bucket, "Key": dp.name},
+        ExpiresIn=settings.MODEL.USER.DP_QUERYSTRING_EXPIRATION_SECONDS,
+    )
+
+
+def _force_private(name):
+    """
+    Make a file in S3 private.
+
+    We call this to be safe. If someone changes the default ACL in STORAGES
+    to a public one (for example "public-read"), the file could become public
+    by mistake. This function sets it back to private.
+
+    Args:
+        name (str): The file key (path) inside the bucket.
+
+    Raises:
+        ClientError: If S3 returns an error other than "ACLs not supported".
+            Before we raise it, we delete the file, so no file is left
+            with the wrong access setting.
+    """
+    client, bucket = _storage_client()
+    try:
+        client.put_object_acl(Bucket=bucket, Key=name, ACL="private")
+    except ClientError as exc:
+        # Some buckets have ACLs turned off ("Bucket owner enforced").
+        # In that case S3 refuses ACL calls, but every file is already
+        # private. So this error is safe to ignore.
+        if exc.response["Error"]["Code"] != "AccessControlListNotSupported":
+            # Unknown error: we cannot be sure the file is private.
+            # Delete it to be safe, then raise the error again.
+            client.delete_object(Bucket=bucket, Key=name)
+            raise
+
+
 class UserProfileSerializer(serializers.Serializer):
     username = serializers.CharField(
         required=False,
@@ -1660,9 +1720,7 @@ class UserProfileSerializer(serializers.Serializer):
     is_dp_private = serializers.BooleanField()
 
     def get_dp_url(self, obj) -> str | None:
-        if not obj.dp:
-            return None
-        return obj.dp.url
+        return _dp_url(obj.dp)
 
     def validate_username(self, value):
         if not value:
@@ -1699,50 +1757,6 @@ class UserProfileSerializer(serializers.Serializer):
         return instance
 
 
-def _allowed_dp_types_label():
-    types = [
-        content_type.split("/")[-1].upper()
-        for content_type in settings.MODEL.USER.ALLOWED_DP_TYPES
-    ]
-    if len(types) == 1:
-        return types[0]
-    return f"{', '.join(types[:-1])} or {types[-1]}"
-
-
-def _storage_client():
-    return default_storage.connection.meta.client, default_storage.bucket_name
-
-
-def _force_private(name):
-    """
-    Make a file in S3 private.
-
-    We call this to be safe. If someone changes the default ACL in STORAGES
-    to a public one (for example "public-read"), the file could become public
-    by mistake. This function sets it back to private.
-
-    Args:
-        name (str): The file key (path) inside the bucket.
-
-    Raises:
-        ClientError: If S3 returns an error other than "ACLs not supported".
-            Before we raise it, we delete the file, so no file is left
-            with the wrong access setting.
-    """
-    client, bucket = _storage_client()
-    try:
-        client.put_object_acl(Bucket=bucket, Key=name, ACL="private")
-    except ClientError as exc:
-        # Some buckets have ACLs turned off ("Bucket owner enforced").
-        # In that case S3 refuses ACL calls, but every file is already
-        # private. So this error is safe to ignore.
-        if exc.response["Error"]["Code"] != "AccessControlListNotSupported":
-            # Unknown error: we cannot be sure the file is private.
-            # Delete it to be safe, then raise the error again.
-            client.delete_object(Bucket=bucket, Key=name)
-            raise
-
-
 class DpServerUploadSerializer(serializers.Serializer):
     dp = serializers.ImageField(
         write_only=True,
@@ -1756,9 +1770,7 @@ class DpServerUploadSerializer(serializers.Serializer):
     dp_url = serializers.SerializerMethodField(read_only=True)
 
     def get_dp_url(self, obj) -> str | None:
-        if not obj.dp:
-            return None
-        return obj.dp.url
+        return _dp_url(obj.dp)
 
     def validate_dp(self, value):
         if value.content_type not in settings.MODEL.USER.ALLOWED_DP_TYPES:
@@ -1860,7 +1872,7 @@ class DpPresignedUploadUrlSerializer(serializers.Serializer):
         key = f"{folder}{user.pk}/{uuid.uuid4().hex}.{extension}"
 
         client, bucket = _storage_client()
-        expires_in = default_storage.querystring_expire
+        expires_in = settings.MODEL.USER.DP_QUERYSTRING_EXPIRATION_SECONDS
         post = client.generate_presigned_post(
             Bucket=bucket,
             Key=key,
@@ -1890,9 +1902,7 @@ class DpPresignedUploadConfirmSerializer(serializers.Serializer):
     dp_url = serializers.SerializerMethodField(read_only=True)
 
     def get_dp_url(self, obj) -> str | None:
-        if not obj.dp:
-            return None
-        return obj.dp.url
+        return _dp_url(obj.dp)
 
     def validate_key(self, value):
         user = self.context["request"].user

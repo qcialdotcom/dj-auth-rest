@@ -372,7 +372,7 @@ STORAGES = {
             "default_acl": None,  # keep objects private
             "querystring_auth": True,  # URLs are presigned
             "querystring_expire": _s3_url_expire_in_seconds,
-            "file_overwrite": False,
+            "file_overwrite": False,  # if flase then never replace an existing file; save under a new name instead
         },
     },
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},

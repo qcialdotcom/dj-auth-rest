@@ -88,6 +88,7 @@ default_settings: dict[str, ObjDict] = {
                     ),
                     "MAX_DP_SIZE_BYTES": 1 * 1024 * 1024,  # 1 MB
                     "USE_PRESIGNED_DP_UPLOAD": False,  # True means direct upload to S3, False means upload to Django server first then to S3
+                    "DP_QUERYSTRING_EXPIRATION_SECONDS": 600,  # 10 minutes
                     "ALLOWED_DP_TYPES": ObjDict(
                         {
                             "image/jpeg": "jpg",
