@@ -12,7 +12,6 @@ from django.core.checks import CheckMessage, Error, register
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.storage import storages
 
-from ..configs import settings
 from .encryption import validate_encryption_key
 
 S3_STORAGE_BACKENDS = (
@@ -36,8 +35,6 @@ def check_encryption_key(app_configs: Any, **kwargs: Any) -> list[CheckMessage]:
 def check_presigned_dp_upload_storage(
     app_configs: Any, **kwargs: Any
 ) -> list[CheckMessage]:
-    if not settings.MODEL.USER.USE_PRESIGNED_DP_UPLOAD:
-        return []
 
     storages_config = getattr(django_settings, "STORAGES", {}) or {}
     backend = storages_config.get("default", {}).get("BACKEND")

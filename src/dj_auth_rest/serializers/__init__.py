@@ -34,6 +34,7 @@ from ..constants import (
     BACKUP_CODE_INVALID,
     DP_KEY_INVALID,
     DP_NOT_FOUND,
+    DP_NOT_PRIVATE,
     DP_TOO_LARGE,
     DP_TYPE_INVALID,
     EMAIL_ALREADY_REGISTERED,
@@ -1708,6 +1709,40 @@ def _allowed_dp_types_label():
     return f"{', '.join(types[:-1])} or {types[-1]}"
 
 
+def _storage_client():
+    return default_storage.connection.meta.client, default_storage.bucket_name
+
+
+def _force_private(name):
+    """
+    Make a file in S3 private.
+
+    We call this to be safe. If someone changes the default ACL in STORAGES
+    to a public one (for example "public-read"), the file could become public
+    by mistake. This function sets it back to private.
+
+    Args:
+        name (str): The file key (path) inside the bucket.
+
+    Raises:
+        ClientError: If S3 returns an error other than "ACLs not supported".
+            Before we raise it, we delete the file, so no file is left
+            with the wrong access setting.
+    """
+    client, bucket = _storage_client()
+    try:
+        client.put_object_acl(Bucket=bucket, Key=name, ACL="private")
+    except ClientError as exc:
+        # Some buckets have ACLs turned off ("Bucket owner enforced").
+        # In that case S3 refuses ACL calls, but every file is already
+        # private. So this error is safe to ignore.
+        if exc.response["Error"]["Code"] != "AccessControlListNotSupported":
+            # Unknown error: we cannot be sure the file is private.
+            # Delete it to be safe, then raise the error again.
+            client.delete_object(Bucket=bucket, Key=name)
+            raise
+
+
 class DpServerUploadSerializer(serializers.Serializer):
     dp = serializers.ImageField(
         write_only=True,
@@ -1757,15 +1792,25 @@ class DpServerUploadSerializer(serializers.Serializer):
         except ValidationError as exc:
             raise serializers.ValidationError(serializers.as_serializer_error(exc))
 
+        try:
+            _force_private(instance.dp.name)
+        except ClientError:
+            instance.dp = old_name or None
+            instance.save(update_fields=["dp"])
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "We could not save your image. Please try again.",
+                        "developer_message": f"{DP_NOT_PRIVATE}: Could not make the image private. Try again.",
+                    }
+                }
+            )
+
         # Remove the previous image from storage
         if old_name and old_name != instance.dp.name:
             instance.dp.storage.delete(old_name)
 
         return instance
-
-
-def _storage_client():
-    return default_storage.connection.meta.client, default_storage.bucket_name
 
 
 def _image_type(header):
@@ -1865,6 +1910,8 @@ class DpPresignedUploadConfirmSerializer(serializers.Serializer):
                 }
             )
 
+        _force_private(value)
+
         max_size = settings.MODEL.USER.MAX_DP_SIZE_BYTES
         if int(head["ContentRange"].split("/")[-1]) > max_size:
             client.delete_object(Bucket=bucket, Key=value)
@@ -1911,6 +1958,7 @@ class DpPresignedUploadConfirmSerializer(serializers.Serializer):
                 CopySourceIfMatch=upload["etag"],
                 ContentType=upload["content_type"],
                 MetadataDirective="REPLACE",
+                ACL="private",  # always private
             )
         except ClientError:
             raise serializers.ValidationError(
