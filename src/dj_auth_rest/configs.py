@@ -162,6 +162,10 @@ default_settings: dict[str, ObjDict] = {
             "GOOGLE_LOGIN_OR_REGISTER": "dj_auth_rest.serializers.social.google.LoginOrRegisterGoogleAuthSerializer",
             "GOOGLE_LINK": "dj_auth_rest.serializers.social.google.LinkGoogleAuthSerializer",
             "GOOGLE_UNLINK": "dj_auth_rest.serializers.social.google.UnlinkGoogleAuthSerializer",
+            "GITHUB_STATE": "dj_auth_rest.serializers.social.github.StateGithubAuthSerializer",
+            "GITHUB_LOGIN_OR_REGISTER": "dj_auth_rest.serializers.social.github.LoginOrRegisterGithubAuthSerializer",
+            "GITHUB_LINK": "dj_auth_rest.serializers.social.github.LinkGithubAuthSerializer",
+            "GITHUB_UNLINK": "dj_auth_rest.serializers.social.github.UnlinkGithubAuthSerializer",
         }
     ),
     "THROTTLING": ObjDict(
