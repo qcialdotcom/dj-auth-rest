@@ -7,6 +7,7 @@ Views for social authentication.
 
 from typing import ClassVar
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.generics import GenericAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -15,10 +16,10 @@ from rest_framework.viewsets import GenericViewSet
 
 from ...configs import settings
 from ...models import SocialAccountLinked, SocialAccountProvider
-from ...serializers.social import SocialLinkStatusListSerializer
 from ...throttle import GeneralAnonThrottle, GeneralUserThrottle
 
 
+@extend_schema(tags=["Social Authentication"])
 class SocialLinkStatusAPIView(GenericAPIView):
     """
     Return the link status of all enabled social authentication
@@ -27,7 +28,13 @@ class SocialLinkStatusAPIView(GenericAPIView):
 
     permission_classes: ClassVar[list] = [IsAuthenticated]
     throttle_classes: ClassVar[list] = [GeneralUserThrottle]
-    serializer_class = SocialLinkStatusListSerializer
+
+    def get_serializer_class(self):
+        """
+        Return the serializer configured in settings.
+        """
+
+        return settings.SERIALIZERS.SOCIAL_LINK_STATUS_LIST
 
     def get(self, request, *args, **kwargs):
         """

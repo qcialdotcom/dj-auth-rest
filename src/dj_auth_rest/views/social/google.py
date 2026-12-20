@@ -8,17 +8,14 @@ Views for Google authentication workflows.
 from typing import ClassVar
 
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from ...configs import settings
 from ...models import SocialAccountProvider
-from ...serializers.social.google import (
-    LinkGoogleAuthSerializer,
-    LoginOrRegisterGoogleAuthSerializer,
-    UnlinkGoogleAuthSerializer,
-)
 from ...signals import (
     google_linked,
     google_unlinked,
@@ -30,12 +27,13 @@ from ...signals import (
 from . import BaseSocialAuthViewSet
 
 
+@extend_schema(tags=["Social Authentication"])
 class GoogleAuthViewSet(BaseSocialAuthViewSet):
     """
     Viewset for Google authentication and account management actions.
     """
 
-    public_actions: ClassVar[list] = ["login"]
+    public_actions: ClassVar[list] = ["login_or_register"]
     protected_actions: ClassVar[list] = ["link", "unlink"]
 
     def get_serializer_class(self):
@@ -43,17 +41,17 @@ class GoogleAuthViewSet(BaseSocialAuthViewSet):
         Return the serializer associated with the current action.
         """
 
-        if self.action == "login":
-            return LoginOrRegisterGoogleAuthSerializer
+        if self.action == "login_or_register":
+            return settings.SERIALIZERS.GOOGLE_LOGIN_OR_REGISTER
         elif self.action == "link":
-            return LinkGoogleAuthSerializer
+            return settings.SERIALIZERS.GOOGLE_LINK
         elif self.action == "unlink":
-            return UnlinkGoogleAuthSerializer
+            return settings.SERIALIZERS.GOOGLE_UNLINK
 
         return super().get_serializer_class()
 
     @action(detail=False, methods=["post"])
-    def login(self, request):
+    def login_or_register(self, request):
         """
         Authenticate a user with Google and return JWT credentials.
         """

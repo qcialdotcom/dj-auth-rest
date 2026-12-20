@@ -10,5 +10,5 @@ from django.urls import path
 from ...views.social import SocialLinkStatusAPIView
 
 urlpatterns = [
-    path("social/link-status/", SocialLinkStatusAPIView.as_view(), name="social-link-status"),
+    path("social/link_status/", SocialLinkStatusAPIView.as_view(), name="social-link-status"),
 ]

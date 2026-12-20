@@ -157,6 +157,11 @@ default_settings: dict[str, ObjDict] = {
             "DP_SERVER_UPLOAD": "dj_auth_rest.serializers.me.DpServerUploadSerializer",
             "DP_PRESIGNED_UPLOAD_URL": "dj_auth_rest.serializers.me.DpPresignedUploadUrlSerializer",
             "DP_PRESIGNED_UPLOAD_CONFIRM": "dj_auth_rest.serializers.me.DpPresignedUploadConfirmSerializer",
+            # Social authentication
+            "SOCIAL_LINK_STATUS_LIST": "dj_auth_rest.serializers.social.SocialLinkStatusListSerializer",
+            "GOOGLE_LOGIN_OR_REGISTER": "dj_auth_rest.serializers.social.google.LoginOrRegisterGoogleAuthSerializer",
+            "GOOGLE_LINK": "dj_auth_rest.serializers.social.google.LinkGoogleAuthSerializer",
+            "GOOGLE_UNLINK": "dj_auth_rest.serializers.social.google.UnlinkGoogleAuthSerializer",
         }
     ),
     "THROTTLING": ObjDict(
