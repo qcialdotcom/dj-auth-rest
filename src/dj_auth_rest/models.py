@@ -18,7 +18,7 @@ from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from .configs import settings
+from .configs import SOCIAL_AUTH_GITHUB, SOCIAL_AUTH_GOOGLE, settings
 from .constants import (
     ACCOUNT_NOT_DELETED,
     BACKUP_CODE_LIMIT_REACHED,
@@ -688,8 +688,8 @@ class WebAuthnCredential(models.Model):
 
 
 class SocialAccountProvider(models.TextChoices):
-    GOOGLE = "google", "Google"
-    GITHUB = "github", "GitHub"
+    GOOGLE = SOCIAL_AUTH_GOOGLE, "Google"
+    GITHUB = SOCIAL_AUTH_GITHUB, "GitHub"
     # FACEBOOK = "facebook", "Facebook"
     # APPLE = "apple", "Apple"
     # MICROSOFT = "microsoft", "Microsoft"

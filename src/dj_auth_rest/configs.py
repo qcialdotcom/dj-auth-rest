@@ -15,6 +15,9 @@ from django.utils.module_loading import import_string
 
 DJ_AUTH_REST_SETTINGS_NAMESPACE = "DJ_AUTH_REST"
 
+SOCIAL_AUTH_GOOGLE = "GOOGLE"
+SOCIAL_AUTH_GITHUB = "GITHUB"
+
 
 class ObjDict(dict):
     """Dict with attribute access. Nested dicts are converted on access."""
@@ -225,12 +228,12 @@ default_settings: dict[str, ObjDict] = {
             "LINKED_ACCOUNT_EMAIL_UPDATE_POLICY": True,
             "PROVIDER_SETTINGS": ObjDict(
                 {
-                    "GOOGLE": ObjDict(
+                    SOCIAL_AUTH_GOOGLE: ObjDict(
                         {
                             "GOOGLE_CLIENT_ID": None,
                         }
                     ),
-                    "GITHUB": ObjDict(
+                    SOCIAL_AUTH_GITHUB: ObjDict(
                         {
                             "GITHUB_CLIENT_ID": None,
                             "GITHUB_CLIENT_SECRET": None,

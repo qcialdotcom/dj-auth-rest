@@ -7,6 +7,7 @@ from django.conf import settings
 from django.db import migrations, models
 
 import dj_auth_rest.validators
+from dj_auth_rest.configs import SOCIAL_AUTH_GITHUB, SOCIAL_AUTH_GOOGLE
 from dj_auth_rest.configs import settings as dj_auth_rest_settings
 
 # When ABSTRACT is True, Don't create the user model
@@ -398,7 +399,7 @@ class Migration(migrations.Migration):
                 (
                     "provider",
                     models.CharField(
-                        choices=[("google", "Google"), ("github", "GitHub")],
+                        choices=[(SOCIAL_AUTH_GOOGLE, "Google"), (SOCIAL_AUTH_GITHUB, "GitHub")],
                         max_length=50,
                     ),
                 ),
