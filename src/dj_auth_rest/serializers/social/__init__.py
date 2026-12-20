@@ -35,8 +35,8 @@ class SocialLinkStatusSerializer(serializers.Serializer):
     for the authenticated user.
     """
 
-    label = serializers.CharField()
-    is_linked = serializers.BooleanField()
+    label = serializers.CharField(read_only=True)
+    is_linked = serializers.BooleanField(read_only=True)
 
 
 class SocialLinkStatusListSerializer(serializers.Serializer):
@@ -45,7 +45,7 @@ class SocialLinkStatusListSerializer(serializers.Serializer):
     and whether it is linked to their account.
     """
 
-    providers = SocialLinkStatusSerializer(many=True)
+    providers = SocialLinkStatusSerializer(many=True, read_only=True)
 
 
 # ===========================================================

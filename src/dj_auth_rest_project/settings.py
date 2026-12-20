@@ -452,7 +452,18 @@ DJ_AUTH_REST = {
         "USER": {
             "USE_PRESIGNED_DP_UPLOAD": True,
         }
-    }
+    },
+    "SOCIAL_AUTH": {
+        "PROVIDER_SETTINGS": {
+            "GOOGLE": {
+                "GOOGLE_CLIENT_ID": os.getenv("DJANGO_GOOGLE_CLIENT_ID"),
+            },
+            "GITHUB": {
+                "GITHUB_CLIENT_ID": os.getenv("DJANGO_GITHUB_CLIENT_ID"),
+                "GITHUB_CLIENT_SECRET": os.getenv("DJANGO_GITHUB_CLIENT_SECRET"),
+            },
+        }
+    },
 }
 
 
