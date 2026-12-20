@@ -42,7 +42,7 @@ class BaseGoogleAuthSerializer(BaseSocialAuthSerializer):
             user_info = id_token.verify_oauth2_token(
                 value,
                 google_requests.Request(),
-                settings.SOCIAL_AUTH.PROVIDER_SETTINGS[SOCIAL_AUTH_GOOGLE],
+                settings.SOCIAL_AUTH.PROVIDER_SETTINGS[SOCIAL_AUTH_GOOGLE].GOOGLE_CLIENT_ID,
             )
 
         except ValueError:
