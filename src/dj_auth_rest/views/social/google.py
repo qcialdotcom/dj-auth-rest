@@ -27,7 +27,7 @@ from ...signals import (
 from . import BaseSocialAuthViewSet
 
 
-@extend_schema(tags=["Social Authentication"])
+@extend_schema(tags=["Social Authentication Google"])
 class GoogleAuthViewSet(BaseSocialAuthViewSet):
     """
     Viewset for Google authentication and account management actions.

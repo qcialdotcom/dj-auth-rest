@@ -28,7 +28,7 @@ from ...utils.token import TokenPurpose, issue_social_auth_token
 from . import BaseSocialAuthViewSet
 
 
-@extend_schema(tags=["Social Authentication"])
+@extend_schema(tags=["Social Authentication GitHub"])
 class GithubAuthViewSet(BaseSocialAuthViewSet):
     """
     Viewset for GitHub authentication and account management actions.
