@@ -24,6 +24,7 @@ from ...signals import (
     social_linked,
     social_unlinked,
 )
+from ...utils.ratelimiting import password_ratelimiting
 from . import BaseSocialAuthViewSet
 
 
@@ -123,6 +124,7 @@ class GoogleAuthViewSet(BaseSocialAuthViewSet):
         )
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def unlink(self, request):
         """
         Remove the Google account association from the authenticated user.

@@ -24,6 +24,7 @@ from ...signals import (
     social_linked,
     social_unlinked,
 )
+from ...utils.ratelimiting import password_ratelimiting
 from ...utils.token import TokenPurpose, issue_social_auth_token
 from . import BaseSocialAuthViewSet
 
@@ -145,6 +146,7 @@ class GithubAuthViewSet(BaseSocialAuthViewSet):
         )
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def unlink(self, request):
         """
         Remove the GitHub account association from the authenticated user.
