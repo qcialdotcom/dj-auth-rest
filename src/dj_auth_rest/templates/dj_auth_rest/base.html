@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}DJ Auth REST{% endblock %}</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fafafa; color: #3b4151; }
+
+      /* Layout */
+      .topbar { background: #1b1b1b; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+      .logo { color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; }
+      .logo span { color: #49cc90; }
+      .topbar nav a { color: #c9c9c9; text-decoration: none; margin-left: 16px; font-size: 13px; }
+      .topbar nav a:hover { color: #fff; }
+      .wrap { max-width: 860px; margin: 0 auto; padding: 32px 24px; }
+      h1 { margin: 0 0 4px; font-size: 26px; }
+      .sub { margin: 0 0 24px; color: #6b7280; }
+      .note { margin-top: 24px; font-size: 13px; color: #6b7280; }
+
+      /* Colour variants (set on .block or .panel) */
+      .blue   { --c: #61affe; --bg: rgba(97,175,254,.1); }
+      .green  { --c: #49cc90; --bg: rgba(73,204,144,.1); }
+      .orange { --c: #fca130; --bg: rgba(252,161,48,.1); }
+
+      /* Link cards */
+      .block { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 12px; border: 1px solid var(--c); background: var(--bg); border-radius: 4px; text-decoration: none; color: inherit; transition: box-shadow .15s; }
+      .block:hover { box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+      .tag { min-width: 80px; text-align: center; padding: 6px 14px; border-radius: 3px; color: #fff; font-weight: 700; font-size: 13px; background: var(--c); }
+      .title { font-weight: 600; font-family: ui-monospace, Menlo, monospace; }
+      .desc { margin-left: auto; color: #6b7280; font-size: 13px; }
+
+      /* Panels */
+      .panel { border: 1px solid var(--c); background: var(--bg); border-radius: 4px; }
+      .panel-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--c); }
+      .panel-body { padding: 16px; background: #fff; }
+
+      /* Forms */
+      label { display: block; font-weight: 700; font-size: 12px; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+      label:first-child { margin-top: 0; }
+      textarea, input[type=text] { width: 100%; padding: 8px 10px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff; color: #3b4151; font: 12px/1.5 ui-monospace, Menlo, monospace; }
+      textarea { height: 220px; resize: vertical; }
+      input[type=file] { width: 100%; padding: 8px; border: 1px dashed #b5b5b5; border-radius: 4px; background: #fff; }
+      .row { display: flex; gap: 8px; }
+      .row input { flex: 1; }
+      .actions { margin-top: 16px; }
+
+      /* Buttons */
+      .btn { padding: 8px 20px; border: 0; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 14px; color: #fff; background: #4990e2; }
+      .btn:hover { background: #3a7bc8; }
+      .btn:disabled { opacity: .6; cursor: wait; }
+      .btn.dark { background: #1b1b1b; }
+
+      /* Status message */
+      .status { display: none; margin-top: 14px; padding: 10px 12px; border-radius: 4px; white-space: pre-wrap; font-size: 13px; }
+      .status.ok   { display: block; background: #e6f7ee; color: #0a7d2c; border: 1px solid #49cc90; }
+      .status.err  { display: block; background: #fdecea; color: #b3261e; border: 1px solid #f93e3e; }
+      .status.info { display: block; background: #eef2ff; color: #3730a3; border: 1px solid #a5b4fc; }
+      .hidden { display: none; }
+
+      {% block extra_css %}{% endblock %}
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <a class="logo" href="{% url 'home' %}">DJ Auth <span>REST</span></a>
+      <nav>
+        {% block nav %}
+        <a href="{% url 'dev-tools' %}">Dev Tools</a>
+        <a href="{% url 'docs' %}">Docs</a>
+        <a href="{% url 'admin:index' %}">Admin</a>
+        {% endblock %}
+      </nav>
+    </div>
+
+    <div class="wrap">
+      <h1>{% block heading %}DJ Auth REST{% endblock %}</h1>
+      <p class="sub">{% block subheading %}{% endblock %}</p>
+      {% block content %}{% endblock %}
+    </div>
+
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

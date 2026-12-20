@@ -1,0 +1,90 @@
+{% extends "dj_auth_rest/base.html" %}
+
+{% block title %}Presigned Upload | DJ Auth REST{% endblock %}
+{% block heading %}Presigned Upload{% endblock %}
+{% block subheading %}Paste the presigned POST response, choose a file, upload it and copy the key.{% endblock %}
+
+{% block content %}
+  <div class="panel green">
+    <div class="panel-head"><span class="tag">POST</span><span class="title">upload_url</span></div>
+    <div class="panel-body">
+      <label for="json">Presign response (JSON)</label>
+      <textarea id="json" spellcheck="false" placeholder='{"upload_url": "...", "fields": {...}, "key": "..."}'></textarea>
+
+      <label for="file">File</label>
+      <input type="file" id="file" />
+
+      <div class="actions"><button class="btn" id="go">Upload</button></div>
+      <div id="status" class="status"></div>
+
+      <div id="result" class="hidden">
+        <label for="key">Uploaded key</label>
+        <div class="row">
+          <input type="text" id="key" readonly />
+          <button class="btn dark" id="copy">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function say(msg, cls) {
+    const s = $("status");
+    s.textContent = msg;
+    s.className = "status " + cls;
+  }
+
+  $("go").addEventListener("click", async () => {
+    $("result").classList.add("hidden");
+
+    let info;
+    try { info = JSON.parse($("json").value); }
+    catch (e) { return say("Invalid JSON: " + e.message, "err"); }
+    if (!info.upload_url || !info.fields) {
+      return say("JSON must contain upload_url and fields.", "err");
+    }
+
+    const file = $("file").files[0];
+    if (!file) return say("Choose a file first.", "err");
+
+    // Content-Type comes from the presign fields, not from the file.
+    const policyType = info.fields["Content-Type"];
+    const note = policyType && file.type !== policyType
+      ? `\nNote: file is "${file.type}", uploaded as "${policyType}" (from presign).`
+      : "";
+
+    // Fields first, file LAST (S3 requirement).
+    const data = new FormData();
+    Object.entries(info.fields).forEach(([k, v]) => data.append(k, v));
+    data.append("file", file);
+
+    $("go").disabled = true;
+    say("Uploading...", "info");
+    try {
+      const res = await fetch(info.upload_url, { method: "POST", body: data });
+      if (!res.ok) {
+        return say(`Upload failed (${res.status}):\n${await res.text()}`, "err");
+      }
+      $("key").value = info.key || info.fields.key;
+      $("result").classList.remove("hidden");
+      say(`Uploaded (HTTP ${res.status}).${note}`, "ok");
+    } catch (e) {
+      say("Network/CORS error: " + e.message + "\nCheck that the bucket allows POST from this origin.", "err");
+    } finally {
+      $("go").disabled = false;
+    }
+  });
+
+  $("copy").addEventListener("click", async () => {
+    const input = $("key");
+    try { await navigator.clipboard.writeText(input.value); }
+    catch (e) { input.select(); document.execCommand("copy"); }
+    $("copy").textContent = "Copied!";
+    setTimeout(() => ($("copy").textContent = "Copy"), 1200);
+  });
+</script>
+{% endblock %}

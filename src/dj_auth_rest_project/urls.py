@@ -8,7 +8,6 @@ Root URL configuration for dj_auth_rest_project.
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny, IsAdminUser
 
@@ -36,6 +35,7 @@ schema_urlpatterns = [
 ]
 
 dj_auth_rest_urlpatterns = [
+    path("", include("dj_auth_rest.urls.helper")),
     path("api/auth/", include("dj_auth_rest.urls")),
     path("api/auth/", include("dj_auth_rest.urls.jwt")),
     path("api/auth/", include("dj_auth_rest.urls.me")),
@@ -48,11 +48,6 @@ dj_auth_rest_urlpatterns = [
 ]
 
 urlpatterns = [
-    path(
-        "",
-        TemplateView.as_view(template_name="dj_auth_rest/home/index.html"),
-        name="home",
-    ),
     path("admin/", admin.site.urls),
     *schema_urlpatterns,
     *dj_auth_rest_urlpatterns,

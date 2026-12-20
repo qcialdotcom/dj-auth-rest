@@ -1,0 +1,21 @@
+{% extends "dj_auth_rest/base.html" %}
+
+{% block title %}Dev Tools | DJ Auth REST{% endblock %}
+{% block heading %}Dev Tools{% endblock %}
+{% block subheading %}Small helpers to use while building and testing.{% endblock %}
+
+{% block content %}
+  <a class="block green" href="{% url 'presigned-upload-tool' %}">
+    <span class="tag">UPLOAD</span>
+    <span class="title">/dev-tools/presigned-upload/</span>
+    <span class="desc">Upload a file with a presigned POST and get the key</span>
+  </a>
+
+  <a class="block blue" href="{% url 'totp-qr-tool' %}">
+    <span class="tag">QR</span>
+    <span class="title">/dev-tools/totp-qr/</span>
+    <span class="desc">Turn a TOTP uri and secret into a scannable QR code</span>
+  </a>
+
+  <p class="note">For development only. Do not expose these pages in production.</p>
+{% endblock %}

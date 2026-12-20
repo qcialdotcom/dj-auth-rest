@@ -1,0 +1,94 @@
+{% extends "dj_auth_rest/base.html" %}
+
+{% block title %}TOTP QR | DJ Auth REST{% endblock %}
+{% block heading %}TOTP QR{% endblock %}
+{% block subheading %}Paste the TOTP setup response to get a QR code you can scan with an authenticator app.{% endblock %}
+
+{% block extra_css %}
+  #qr { display: inline-block; padding: 12px; background: #fff; border: 1px solid #d9d9d9; border-radius: 4px; }
+  #qr img, #qr canvas { display: block; }
+  .qr-box { text-align: center; }
+{% endblock %}
+
+{% block content %}
+  <div class="panel blue">
+    <div class="panel-head"><span class="tag">QR</span><span class="title">uri + secret</span></div>
+    <div class="panel-body">
+      <label for="json">TOTP response (JSON)</label>
+      <textarea id="json" spellcheck="false" style="height: 120px" placeholder='{"uri": "otpauth://totp/...", "secret": "..."}'></textarea>
+
+      <div class="actions"><button class="btn" id="go">Generate QR</button></div>
+      <div id="status" class="status"></div>
+
+      <div id="result" class="hidden">
+        <label>Scan with authenticator app</label>
+        <div class="qr-box"><div id="qr"></div></div>
+
+        <label for="secret">Secret</label>
+        <div class="row">
+          <input type="text" id="secret" readonly />
+          <button class="btn dark" id="copy-secret">Copy</button>
+        </div>
+
+        <label for="uri">URI</label>
+        <div class="row">
+          <input type="text" id="uri" readonly />
+          <button class="btn dark" id="copy-uri">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function say(msg, cls) {
+    const s = $("status");
+    s.textContent = msg;
+    s.className = "status " + cls;
+  }
+
+  $("go").addEventListener("click", () => {
+    $("result").classList.add("hidden");
+
+    if (typeof QRCode === "undefined") {
+      return say("QR library failed to load from the CDN. Check your internet connection.", "err");
+    }
+
+    let data;
+    try { data = JSON.parse($("json").value); }
+    catch (e) { return say("Invalid JSON: " + e.message, "err"); }
+    if (!data.uri) return say("JSON must contain uri.", "err");
+
+    const qr = $("qr");
+    qr.innerHTML = "";
+    new QRCode(qr, {
+      text: data.uri,
+      width: 240,
+      height: 240,
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+
+    $("secret").value = data.secret || "";
+    $("uri").value = data.uri;
+    $("result").classList.remove("hidden");
+    say("QR generated.", "ok");
+  });
+
+  function bindCopy(buttonId, inputId) {
+    $(buttonId).addEventListener("click", async () => {
+      const input = $(inputId);
+      try { await navigator.clipboard.writeText(input.value); }
+      catch (e) { input.select(); document.execCommand("copy"); }
+      const btn = $(buttonId);
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy"), 1200);
+    });
+  }
+  bindCopy("copy-secret", "secret");
+  bindCopy("copy-uri", "uri");
+</script>
+{% endblock %}

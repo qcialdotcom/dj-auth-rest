@@ -447,6 +447,11 @@ else:
 DJ_AUTH_REST = {
     "SETTINGS": {
         "ENCRYPTION_KEY": _encryption_key,
+    },
+    "MODEL": {
+        "USER": {
+            "USE_PRESIGNED_DP_UPLOAD": True,
+        }
     }
 }
 
