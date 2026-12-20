@@ -40,6 +40,9 @@ password_changed = Signal()
 email_changed = Signal()
 
 # Social authentication
+social_linked = Signal()
+social_unlinked = Signal()
+
 google_linked = Signal()
 google_unlinked = Signal()
 
