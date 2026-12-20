@@ -1,0 +1,112 @@
+{% extends "dj_auth_rest/base.html" %}
+
+{% block title %}Google Auth | DJ Auth REST{% endblock %}
+{% block heading %}Google Auth{% endblock %}
+{% block subheading %}Enter the Google client id and sign in. The page gets a Google ID token and calls the backend login with it.{% endblock %}
+
+{% block extra_css %}
+  #status { word-break: break-all; overflow-wrap: anywhere; }
+{% endblock %}
+
+{% block content %}
+  <div class="panel blue">
+    <div class="panel-head"><span class="tag">GOOGLE</span><span class="title">client id</span></div>
+    <div class="panel-body">
+      <label for="client_id">Client ID</label>
+      <input type="text" id="client_id" spellcheck="false" />
+
+      <label for="origin">Authorized JavaScript origin (set this in your Google OAuth client)</label>
+      <div class="row">
+        <input type="text" id="origin" readonly />
+        <button class="btn dark" id="copy-origin">Copy</button>
+      </div>
+      <label for="redirect">Authorized redirect URI (set this in your Google OAuth client)</label>
+      <div class="row">
+        <input type="text" id="redirect" readonly />
+        <button class="btn dark" id="copy-redirect">Copy</button>
+      </div>
+
+      <div class="actions"><div id="google-button"></div></div>
+      <div id="status" class="status"></div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const LOGIN_URL = "/api/auth/social/google/login_or_register/";
+
+  function say(msg, cls) {
+    const s = $("status");
+    s.textContent = msg;
+    s.className = "status " + cls;
+  }
+
+  function show(label, data, cls) {
+    say(label + "\n" + JSON.stringify(data, null, 2), cls);
+  }
+
+  $("origin").value = location.origin;
+  $("redirect").value = location.origin + location.pathname;
+  $("client_id").value = sessionStorage.getItem("google_auth_tool_client_id") || "";
+
+  async function handleCredentialResponse({ credential }) {
+    try {
+      const response = await fetch(LOGIN_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: credential }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        return show("Google sign-in failed", data, "err");
+      }
+
+      show("Signed in", data, "ok");
+    } catch (error) {
+      show("Network error", { message: error.message }, "err");
+    }
+  }
+
+  function initGoogleSignIn() {
+    const clientId = $("client_id").value.trim();
+    $("google-button").innerHTML = "";
+    if (!clientId) return say("Enter the client id to show the Google button.", "info");
+    if (typeof google === "undefined") return say("Google script failed to load. Check your internet connection.", "err");
+
+    sessionStorage.setItem("google_auth_tool_client_id", clientId);
+    say("", "");
+
+    google.accounts.id.initialize({
+      client_id: clientId,
+      callback: handleCredentialResponse,
+    });
+
+    google.accounts.id.renderButton($("google-button"), {
+      theme: "outline",
+      size: "large",
+    });
+  }
+
+  $("client_id").addEventListener("change", initGoogleSignIn);
+  window.addEventListener("load", initGoogleSignIn);
+
+  function bindCopy(buttonId, inputId) {
+    $(buttonId).addEventListener("click", async () => {
+      const input = $(inputId);
+      try { await navigator.clipboard.writeText(input.value); }
+      catch (e) { input.select(); document.execCommand("copy"); }
+      const btn = $(buttonId);
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy"), 1200);
+    });
+  }
+  bindCopy("copy-redirect", "redirect");
+  bindCopy("copy-origin", "origin");
+</script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "dj_auth_rest/base.html" %}
+
+{% block title %}GitHub Auth | DJ Auth REST{% endblock %}
+{% block heading %}GitHub Auth{% endblock %}
+{% block subheading %}Enter the state and GitHub client id, sign in with GitHub and copy the returned code.{% endblock %}
+
+{% block extra_css %}
+  #status { word-break: break-all; overflow-wrap: anywhere; }
+{% endblock %}
+
+{% block content %}
+  <div class="panel green">
+    <div class="panel-head"><span class="tag">GITHUB</span><span class="title">state + client id</span></div>
+    <div class="panel-body">
+      <label for="state">State</label>
+      <input type="text" id="state" spellcheck="false" />
+
+      <label for="client_id">Client ID</label>
+      <input type="text" id="client_id" spellcheck="false" />
+
+      <label for="origin">Allowed origin</label>
+      <div class="row">
+        <input type="text" id="origin" readonly />
+        <button class="btn dark" id="copy-origin">Copy</button>
+      </div>
+
+      <label for="redirect">Authorization callback URL (set this in your GitHub OAuth app)</label>
+      <div class="row">
+        <input type="text" id="redirect" readonly />
+        <button class="btn dark" id="copy-redirect">Copy</button>
+      </div>
+
+      <div class="actions"><button class="btn" id="go">Sign in with GitHub</button></div>
+      <div id="status" class="status"></div>
+
+      <div id="result" class="hidden">
+        <label for="code">Code</label>
+        <div class="row">
+          <input type="text" id="code" readonly />
+          <button class="btn dark" id="copy">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const $ = (id) => document.getElementById(id);
+  const page = location.origin + location.pathname;
+  $("origin").value = location.origin;
+  $("redirect").value = page;
+
+  function say(msg, cls) {
+    const s = $("status");
+    s.textContent = msg;
+    s.className = "status " + cls;
+  }
+
+  const params = new URLSearchParams(location.search);
+  const saved = JSON.parse(sessionStorage.getItem("github_auth_tool") || "{}");
+  $("state").value = params.get("state") || saved.state || "";
+  $("client_id").value = saved.client_id || "";
+
+  if (params.get("code")) {
+    $("code").value = params.get("code");
+    $("result").classList.remove("hidden");
+    say("Code received.", "ok");
+  } else if (params.get("error")) {
+    say(params.get("error_description") || params.get("error"), "err");
+  }
+
+  $("go").addEventListener("click", () => {
+    const state = $("state").value.trim();
+    const clientId = $("client_id").value.trim();
+    if (!state || !clientId) return say("State and client id are required.", "err");
+
+    sessionStorage.setItem("github_auth_tool", JSON.stringify({ state, client_id: clientId }));
+
+    const url = new URL("https://github.com/login/oauth/authorize");
+    url.searchParams.set("client_id", clientId);
+    url.searchParams.set("redirect_uri", page);
+    url.searchParams.set("scope", "read:user user:email");
+    url.searchParams.set("state", state);
+    location.href = url.toString();
+  });
+
+  function bindCopy(buttonId, inputId) {
+    $(buttonId).addEventListener("click", async () => {
+      const input = $(inputId);
+      try { await navigator.clipboard.writeText(input.value); }
+      catch (e) { input.select(); document.execCommand("copy"); }
+      const btn = $(buttonId);
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy"), 1200);
+    });
+  }
+  bindCopy("copy", "code");
+  bindCopy("copy-origin", "origin");
+  bindCopy("copy-redirect", "redirect");
+</script>
+{% endblock %}

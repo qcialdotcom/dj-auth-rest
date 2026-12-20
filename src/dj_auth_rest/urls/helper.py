@@ -9,6 +9,8 @@ from django.urls import path
 
 from ..views.helper import (
     DevToolsView,
+    GitHubAuthToolView,
+    GoogleAuthToolView,
     HomeView,
     PresignedUploadToolView,
     TotpQrToolView,
@@ -23,4 +25,14 @@ urlpatterns = [
         name="presigned-upload-tool",
     ),
     path("dev-tools/totp-qr/", TotpQrToolView.as_view(), name="totp-qr-tool"),
+    path(
+        "dev-tools/github-auth/",
+        GitHubAuthToolView.as_view(),
+        name="github-auth-tool",
+    ),
+    path(
+        "dev-tools/google-auth/",
+        GoogleAuthToolView.as_view(),
+        name="google-auth-tool",
+    ),
 ]

@@ -17,5 +17,17 @@
     <span class="desc">Turn a TOTP uri and secret into a scannable QR code</span>
   </a>
 
+  <a class="block green" href="{% url 'github-auth-tool' %}">
+    <span class="tag">GITHUB</span>
+    <span class="title">/dev-tools/github-auth/</span>
+    <span class="desc">Sign in with GitHub using state and client id, and get the code</span>
+  </a>
+
+  <a class="block orange" href="{% url 'google-auth-tool' %}">
+    <span class="tag">GOOGLE</span>
+    <span class="title">/dev-tools/google-auth/</span>
+    <span class="desc">Sign in with Google using client id, and get the code</span>
+  </a>
+
   <p class="note">For development only. Do not expose these pages in production.</p>
 {% endblock %}
