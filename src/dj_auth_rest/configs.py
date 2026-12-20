@@ -228,7 +228,6 @@ default_settings: dict[str, ObjDict] = {
                     "GOOGLE": ObjDict(
                         {
                             "GOOGLE_CLIENT_ID": None,
-                            "GOOGLE_CLIENT_SECRET": None,
                         }
                     ),
                     "GITHUB": ObjDict(
