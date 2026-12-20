@@ -27,7 +27,7 @@ class SocialLinkStatusAPIView(GenericAPIView):
     """
 
     permission_classes: ClassVar[list] = [IsAuthenticated]
-    throttle_classes: ClassVar[list] = [GeneralUserThrottle]
+    throttle_classes: ClassVar[list] = [GeneralAnonThrottle, GeneralUserThrottle]
 
     def get_serializer_class(self):
         """
