@@ -21,7 +21,7 @@ from ...constants import (
     TOKEN_INVALID,
 )
 from ...models import SocialAccountLinked, SocialAccountProvider
-from ..common import _ensure_user_can_log_in
+from ..common import _ensure_current_user_is_unauthenticated, _ensure_user_can_log_in
 from . import BaseSocialAuthSerializer, BaseUnlinkAuthSerializer
 
 
@@ -35,6 +35,29 @@ class BaseGoogleAuthSerializer(BaseSocialAuthSerializer):
 
     token = serializers.CharField(write_only=True)
 
+    # Token and credential related claims that must never be stored.
+    CREDENTIAL_CLAIMS = frozenset(
+        {
+            "iss",
+            "aud",
+            "azp",
+            "sub",
+            "exp",
+            "iat",
+            "nbf",
+            "jti",
+            "at_hash",
+            "c_hash",
+            "nonce",
+        }
+    )
+
+    @classmethod
+    def _get_extra_data(cls, user_info):
+        """Return the Google user info without token/credential claims."""
+
+        return {k: v for k, v in user_info.items() if k not in cls.CREDENTIAL_CLAIMS}
+
     def validate_token(self, value):
         """Validate a Google ID token."""
 
@@ -42,7 +65,9 @@ class BaseGoogleAuthSerializer(BaseSocialAuthSerializer):
             user_info = id_token.verify_oauth2_token(
                 value,
                 google_requests.Request(),
-                settings.SOCIAL_AUTH.PROVIDER_SETTINGS[SOCIAL_AUTH_GOOGLE].GOOGLE_CLIENT_ID,
+                settings.SOCIAL_AUTH.PROVIDER_SETTINGS[
+                    SOCIAL_AUTH_GOOGLE
+                ].GOOGLE_CLIENT_ID,
             )
 
         except ValueError:
@@ -92,6 +117,8 @@ class LoginOrRegisterGoogleAuthSerializer(BaseGoogleAuthSerializer):
 
     def create(self, validated_data):
         """Log in the user if the Google account is linked, otherwise register."""
+
+        _ensure_current_user_is_unauthenticated(self.context["request"])
 
         user_info = self._user_info
 
@@ -173,6 +200,7 @@ class LoginOrRegisterGoogleAuthSerializer(BaseGoogleAuthSerializer):
                 provider=SocialAccountProvider.GOOGLE,
                 provider_user_id=provider_user_id,
                 email_linked=email,
+                extra_data=self._get_extra_data(user_info),
                 last_login_at=timezone.now(),
             )
         except IntegrityError:
@@ -230,6 +258,7 @@ class LinkGoogleAuthSerializer(BaseGoogleAuthSerializer):
                     provider=SocialAccountProvider.GOOGLE,
                     provider_user_id=provider_user_id,
                     email_linked=user_info["email"],
+                    extra_data=self._get_extra_data(user_info),
                 )
 
             except IntegrityError:

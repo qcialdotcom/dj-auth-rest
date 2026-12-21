@@ -22,7 +22,7 @@ from ...constants import (
 )
 from ...models import SocialAccountLinked, SocialAccountProvider
 from ...utils.token import TokenPurpose, verify_social_auth_token
-from ..common import _ensure_user_can_log_in
+from ..common import _ensure_current_user_is_unauthenticated, _ensure_user_can_log_in
 from . import (
     BaseAuthStateSerializer,
     BaseSocialAuthSerializer,
@@ -255,6 +255,8 @@ class LoginOrRegisterGithubAuthSerializer(BaseGithubAuthSerializer):
     def create(self, validated_data):
         """Log in the user if the GitHub account is linked, otherwise register."""
 
+        _ensure_current_user_is_unauthenticated(self.context["request"])
+
         access_token = self._access_token
         # Clear the access token from the serializer instance to prevent accidental reuse in subsequent operations.
         self._access_token = None
@@ -340,6 +342,7 @@ class LoginOrRegisterGithubAuthSerializer(BaseGithubAuthSerializer):
                 provider=SocialAccountProvider.GITHUB,
                 provider_user_id=provider_user_id,
                 email_linked=email,
+                extra_data=github_user,
                 last_login_at=timezone.now(),
             )
         except IntegrityError:
@@ -400,6 +403,7 @@ class LinkGithubAuthSerializer(BaseGithubAuthSerializer):
                     provider=SocialAccountProvider.GITHUB,
                     provider_user_id=provider_user_id,
                     email_linked=email,
+                    extra_data=github_user,
                 )
             except IntegrityError:
                 raise serializers.ValidationError(
