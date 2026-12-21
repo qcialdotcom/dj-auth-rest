@@ -47,33 +47,31 @@ class ImportDict(ObjDict):
 
 
 default_settings: dict[str, ObjDict] = {
-    "EMAIL_TEMPLATES": ObjDict(
+    "SETTINGS": ObjDict(
         {
-            # Account registration
-            "EMAIL_VERIFICATION": "dj_auth_rest/email/email_verification.html",
-            "EMAIL_VERIFICATION_SUCCESS": "dj_auth_rest/email/email_verification_success.html",
-            # Authentication
-            "TWO_FACTOR_OTP": "dj_auth_rest/email/two_factor_otp.html",
-            "LOGIN_NOTIFICATION": "dj_auth_rest/email/login_notification.html",
-            # Two-factor authentication management
-            "TWO_FACTOR_ENABLED": "dj_auth_rest/email/two_factor_enabled.html",
-            "TWO_FACTOR_DISABLED": "dj_auth_rest/email/two_factor_disabled.html",
-            "TOTP_ENABLED": "dj_auth_rest/email/totp_enabled.html",
-            "TOTP_DISABLED": "dj_auth_rest/email/totp_disabled.html",
-            # Password management
-            "PASSWORD_RESET": "dj_auth_rest/email/password_reset.html",
-            "PASSWORD_RESET_SUCCESS": "dj_auth_rest/email/password_reset_success.html",
-            "PASSWORD_CHANGED": "dj_auth_rest/email/password_changed.html",
-            # Email management
-            "EMAIL_CHANGE_OTP": "dj_auth_rest/email/email_change_otp.html",
-            "EMAIL_CHANGE_SUCCESS": "dj_auth_rest/email/email_change_success.html",
-            # Account deletion and recovery
-            "ACCOUNT_RECOVERY": "dj_auth_rest/email/account_recovery.html",
-            "ACCOUNT_RECOVERY_SUCCESS": "dj_auth_rest/email/account_recovery_success.html",
-            "ACCOUNT_DELETION_SUCCESS": "dj_auth_rest/email/account_deletion_success.html",
-            # Social account management
-            "SOCIAL_ACCOUNT_LINKED": "dj_auth_rest/email/social_account_linked.html",
-            "SOCIAL_ACCOUNT_UNLINKED": "dj_auth_rest/email/social_account_unlinked.html",
+            "ENCRYPTION_KEY": None,
+            "TOKEN_MAX_AGE_MINUTES": 10,
+            "TOKEN_SALT": "dj-auth-rest",
+            "SITE_NAME": "DJ Auth Rest",
+            "FRONTEND_URL": ObjDict(
+                {
+                    "PROTOCOL": "http",
+                    "DOMAIN": "localhost:3000",
+                    "PATHS": ObjDict(
+                        {
+                            "SUPPORT": None,
+                            "PRIVACY_POLICY": None,
+                            "TERMS_OF_SERVICE": None,
+                            "RECOVER_ACCOUNT": None,
+                            "RESET_PASSWORD": None,
+                            "LOGO_URL": None,
+                            "EMAIL_VERIFICATION": "verify-email?{dummy_param}={dummy_token}&uid={uid}&token={token}",
+                            "PASSWORD_RESET_CONFIRM_URL": "reset-password-confirm?{dummy_param}={dummy_token}&uid={uid}&token={token}",
+                            "ACCOUNT_RECOVERY_CONFIRM_URL": "recover-account-confirm?{dummy_param}={dummy_token}&uid={uid}&token={token}",
+                        }
+                    ),
+                }
+            ),
         }
     ),
     "MODEL": ObjDict(
@@ -117,6 +115,35 @@ default_settings: dict[str, ObjDict] = {
             ),
         }
     ),
+    "EMAIL_TEMPLATES": ObjDict(
+        {
+            # Account registration
+            "EMAIL_VERIFICATION": "dj_auth_rest/email/email_verification.html",
+            "EMAIL_VERIFICATION_SUCCESS": "dj_auth_rest/email/email_verification_success.html",
+            # Authentication
+            "TWO_FACTOR_OTP": "dj_auth_rest/email/two_factor_otp.html",
+            "LOGIN_NOTIFICATION": "dj_auth_rest/email/login_notification.html",
+            # Two-factor authentication management
+            "TWO_FACTOR_ENABLED": "dj_auth_rest/email/two_factor_enabled.html",
+            "TWO_FACTOR_DISABLED": "dj_auth_rest/email/two_factor_disabled.html",
+            "TOTP_ENABLED": "dj_auth_rest/email/totp_enabled.html",
+            "TOTP_DISABLED": "dj_auth_rest/email/totp_disabled.html",
+            # Password management
+            "PASSWORD_RESET": "dj_auth_rest/email/password_reset.html",
+            "PASSWORD_RESET_SUCCESS": "dj_auth_rest/email/password_reset_success.html",
+            "PASSWORD_CHANGED": "dj_auth_rest/email/password_changed.html",
+            # Email management
+            "EMAIL_CHANGE_OTP": "dj_auth_rest/email/email_change_otp.html",
+            "EMAIL_CHANGE_SUCCESS": "dj_auth_rest/email/email_change_success.html",
+            # Account deletion and recovery
+            "ACCOUNT_RECOVERY": "dj_auth_rest/email/account_recovery.html",
+            "ACCOUNT_RECOVERY_SUCCESS": "dj_auth_rest/email/account_recovery_success.html",
+            "ACCOUNT_DELETION_SUCCESS": "dj_auth_rest/email/account_deletion_success.html",
+            # Social account management
+            "SOCIAL_ACCOUNT_LINKED": "dj_auth_rest/email/social_account_linked.html",
+            "SOCIAL_ACCOUNT_UNLINKED": "dj_auth_rest/email/social_account_unlinked.html",
+        }
+    ),
     "SERIALIZERS": ImportDict(
         {
             # Common
@@ -157,6 +184,8 @@ default_settings: dict[str, ObjDict] = {
             "DP_SERVER_UPLOAD": "dj_auth_rest.serializers.me.DpServerUploadSerializer",
             "DP_PRESIGNED_UPLOAD_URL": "dj_auth_rest.serializers.me.DpPresignedUploadUrlSerializer",
             "DP_PRESIGNED_UPLOAD_CONFIRM": "dj_auth_rest.serializers.me.DpPresignedUploadConfirmSerializer",
+            # passkey management
+            # added in the future
             # Social authentication
             "SOCIAL_LINK_STATUS_LIST": "dj_auth_rest.serializers.social.SocialLinkStatusListSerializer",
             "GOOGLE_LOGIN_OR_REGISTER": "dj_auth_rest.serializers.social.google.LoginOrRegisterGoogleAuthSerializer",
@@ -166,6 +195,42 @@ default_settings: dict[str, ObjDict] = {
             "GITHUB_LOGIN_OR_REGISTER": "dj_auth_rest.serializers.social.github.LoginOrRegisterGithubAuthSerializer",
             "GITHUB_LINK": "dj_auth_rest.serializers.social.github.LinkGithubAuthSerializer",
             "GITHUB_UNLINK": "dj_auth_rest.serializers.social.github.UnlinkGithubAuthSerializer",
+        }
+    ),
+    "SOCIAL_AUTH": ObjDict(
+        {
+            "LINKED_ACCOUNT_EMAIL_UPDATE_POLICY": True,
+            "PROVIDER_SETTINGS": ObjDict(
+                {
+                    SOCIAL_AUTH_GOOGLE: ObjDict(
+                        {
+                            "GOOGLE_CLIENT_ID": None,
+                        }
+                    ),
+                    SOCIAL_AUTH_GITHUB: ObjDict(
+                        {
+                            "GITHUB_CLIENT_ID": None,
+                            "GITHUB_CLIENT_SECRET": None,
+                        }
+                    ),
+                }
+            ),
+        }
+    ),
+    "PASSKEY": ObjDict(
+        {
+            "PASSKEY_RP_ID": None,
+            "PASSKEY_RP_NAME": None,
+            "PASSKEY_RP_ORIGINS": None,
+            "PASSKEY_CHALLENGE_TIMEOUT": 300,
+        }
+    ),
+    "ADMIN": ObjDict(
+        {
+            "PENDING_USER_ID_SESSION_KEY": "dj_auth_rest_admin_pending_user",
+            "REDIRECT_URL_SESSION_KEY": "dj_auth_rest_admin_pending_next",
+            "ADMIN_OTP_FORM": "dj_auth_rest/admin/login_otp.html",
+            "TOO_MANY_TEMPLATE": "dj_auth_rest/admin/too_many_requests.html",
         }
     ),
     "THROTTLING": ObjDict(
@@ -220,61 +285,6 @@ default_settings: dict[str, ObjDict] = {
                     "MAX_ATTEMPTS_PER_IP": 10,
                     "MAX_ATTEMPTS_PER_USER": 5,
                     "COOLDOWN_SECONDS": 900,
-                }
-            ),
-        }
-    ),
-    "ADMIN": ObjDict(
-        {
-            "PENDING_USER_ID_SESSION_KEY": "dj_auth_rest_admin_pending_user",
-            "REDIRECT_URL_SESSION_KEY": "dj_auth_rest_admin_pending_next",
-            "ADMIN_OTP_FORM": "dj_auth_rest/admin/login_otp.html",
-            "TOO_MANY_TEMPLATE": "dj_auth_rest/admin/too_many_requests.html",
-        }
-    ),
-    "SOCIAL_AUTH": ObjDict(
-        {
-            "LINKED_ACCOUNT_EMAIL_UPDATE_POLICY": True,
-            "PROVIDER_SETTINGS": ObjDict(
-                {
-                    SOCIAL_AUTH_GOOGLE: ObjDict(
-                        {
-                            "GOOGLE_CLIENT_ID": None,
-                        }
-                    ),
-                    SOCIAL_AUTH_GITHUB: ObjDict(
-                        {
-                            "GITHUB_CLIENT_ID": None,
-                            "GITHUB_CLIENT_SECRET": None,
-                        }
-                    ),
-                }
-            ),
-        }
-    ),
-    "SETTINGS": ObjDict(
-        {
-            "ENCRYPTION_KEY": None,
-            "TOKEN_MAX_AGE_MINUTES": 10,
-            "TOKEN_SALT": "dj-auth-rest",
-            "SITE_NAME": "DJ Auth Rest",
-            "FRONTEND_URL": ObjDict(
-                {
-                    "PROTOCOL": "http",
-                    "DOMAIN": "localhost:3000",
-                    "PATHS": ObjDict(
-                        {
-                            "SUPPORT": None,
-                            "PRIVACY_POLICY": None,
-                            "TERMS_OF_SERVICE": None,
-                            "RECOVER_ACCOUNT": None,
-                            "RESET_PASSWORD": None,
-                            "LOGO_URL": None,
-                            "EMAIL_VERIFICATION": "verify-email?{dummy_param}={dummy_token}&uid={uid}&token={token}",
-                            "PASSWORD_RESET_CONFIRM_URL": "reset-password-confirm?{dummy_param}={dummy_token}&uid={uid}&token={token}",
-                            "ACCOUNT_RECOVERY_CONFIRM_URL": "recover-account-confirm?{dummy_param}={dummy_token}&uid={uid}&token={token}",
-                        }
-                    ),
                 }
             ),
         }
