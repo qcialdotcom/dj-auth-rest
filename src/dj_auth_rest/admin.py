@@ -36,6 +36,29 @@ from .models import (
 PAGE_SIZE = 25
 
 
+def register_if(model: type, show: bool) -> Callable:
+    """Register the admin class for the model only when show is True."""
+
+    def decorator(admin_class: type) -> type:
+        if show:
+            admin.site.register(model, admin_class)
+        return admin_class
+
+    return decorator
+
+
+def register_user_admin(admin_class: type) -> type:
+    """
+    Register DjAuthRestUser with the decorated admin class.
+
+    Skipped when the user model is abstract or ADMIN.SHOW.USER is False.
+    """
+    if not settings.MODEL.USER.ABSTRACT and settings.ADMIN.SHOW.USER:
+        admin.site.register(DjAuthRestUser, admin_class)
+    return admin_class
+
+
+@register_user_admin
 class DjAuthRestUserAdmin(admin.ModelAdmin):
     """
     Base admin for the user model. Inherit it in your own project.
@@ -367,11 +390,7 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
         )
 
 
-if not settings.MODEL.USER.ABSTRACT:
-    admin.site.register(DjAuthRestUser, DjAuthRestUserAdmin)
-
-
-@admin.register(Totp)
+@register_if(Totp, settings.ADMIN.SHOW.TOTP)
 class TotpAdmin(admin.ModelAdmin):
     list_display = ("user", "backup_codes_count", "created_at")
     search_fields = ("user__email", "user__username")
@@ -475,7 +494,7 @@ class TotpAdmin(admin.ModelAdmin):
             )
 
 
-@admin.register(BackupCode)
+@register_if(BackupCode, settings.ADMIN.SHOW.BACKUP_CODE)
 class BackupCodeAdmin(admin.ModelAdmin):
     list_display = ("user_email", "is_used", "created_at")
     list_filter = ("is_used", "created_at")
@@ -545,7 +564,7 @@ class BackupCodeAdmin(admin.ModelAdmin):
             )
 
 
-@admin.register(PendingEmailChange)
+@register_if(PendingEmailChange, settings.ADMIN.SHOW.PENDING_EMAIL_CHANGE)
 class PendingEmailChangeAdmin(admin.ModelAdmin):
     list_display = ("user", "new_email", "created_at")
     search_fields = ("user__email", "new_email")
@@ -616,7 +635,7 @@ class PendingEmailChangeAdmin(admin.ModelAdmin):
             )
 
 
-@admin.register(EmailOtp)
+@register_if(EmailOtp, settings.ADMIN.SHOW.EMAIL_OTP)
 class EmailOtpAdmin(admin.ModelAdmin):
     list_display = (
         "user",
@@ -704,7 +723,7 @@ class EmailOtpAdmin(admin.ModelAdmin):
             )
 
 
-@admin.register(TwoFactorAuth)
+@register_if(TwoFactorAuth, settings.ADMIN.SHOW.TWO_FACTOR_AUTH)
 class TwoFactorAuthAdmin(admin.ModelAdmin):
     list_display = (
         "user",
@@ -821,7 +840,7 @@ class TwoFactorAuthAdmin(admin.ModelAdmin):
             )
 
 
-@admin.register(SocialAccountLinked)
+@register_if(SocialAccountLinked, settings.ADMIN.SHOW.SOCIAL_ACCOUNT_LINKED)
 class SocialAccountLinkedAdmin(admin.ModelAdmin):
     list_display = (
         "user",
@@ -929,7 +948,7 @@ class SocialAccountLinkedAdmin(admin.ModelAdmin):
             )
 
 
-@admin.register(WebAuthnCredential)
+@register_if(WebAuthnCredential, settings.ADMIN.SHOW.WEBAUTHN_CREDENTIAL)
 class WebAuthnCredentialAdmin(admin.ModelAdmin):
     list_display = (
         "user",

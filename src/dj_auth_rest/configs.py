@@ -231,6 +231,18 @@ default_settings: dict[str, ObjDict] = {
             "REDIRECT_URL_SESSION_KEY": "dj_auth_rest_admin_pending_next",
             "ADMIN_OTP_FORM": "dj_auth_rest/admin/login_otp.html",
             "TOO_MANY_TEMPLATE": "dj_auth_rest/admin/too_many_requests.html",
+            "SHOW": ObjDict(  # True = show the model in the admin panel, False = don't register it
+                {
+                    "USER": True,
+                    "TOTP": True,
+                    "BACKUP_CODE": True,
+                    "PENDING_EMAIL_CHANGE": True,
+                    "EMAIL_OTP": True,
+                    "TWO_FACTOR_AUTH": True,
+                    "SOCIAL_ACCOUNT_LINKED": True,
+                    "WEBAUTHN_CREDENTIAL": True,
+                }
+            ),
         }
     ),
     "THROTTLING": ObjDict(
