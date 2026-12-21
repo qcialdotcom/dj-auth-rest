@@ -5,6 +5,8 @@ dj_auth_rest.utils.token
 Token generation and verification utilities
 """
 
+import base64
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractBaseUser
 from django.core import signing
@@ -19,6 +21,8 @@ from ..models import SocialAccountProvider
 class TokenPurpose(models.TextChoices):
     TWO_FACTOR_AUTH = "two-factor-auth"
     SOCIAL_AUTH = "social-auth"
+    PASSKEY_REGISTER = "passkey-register"
+    PASSKEY_LOGIN = "passkey-login"
 
 
 def _salt_for(purpose: str) -> str:
@@ -65,6 +69,52 @@ def get_user_from_challenge_token(token: str, purpose: str) -> AbstractBaseUser:
     try:
         return get_user_model().objects.get(pk=user_id)
     except get_user_model().DoesNotExist as exc:
+        raise ValidationError(
+            {
+                "detail": {
+                    "user_message": "Something went wrong. Please start again.",
+                    "developer_message": f"{TOKEN_INVALID}: Restart the flow from the first step.",
+                }
+            }
+        ) from exc
+
+
+def issue_passkey_challenge_token(
+    challenge: bytes, purpose: str, user: AbstractBaseUser | None = None
+) -> str:
+    data = {"challenge": base64.urlsafe_b64encode(challenge).decode()}
+    if user is not None:
+        data["user_id"] = str(user.pk)
+
+    return signing.dumps(data, salt=_salt_for(purpose))
+
+
+def verify_passkey_challenge_token(
+    token: str, purpose: str, user: AbstractBaseUser | None = None
+) -> bytes:
+    try:
+        data = signing.loads(
+            token,
+            salt=_salt_for(purpose),
+            max_age=settings.PASSKEY.PASSKEY_CHALLENGE_TIMEOUT,
+        )
+
+        if user is not None and data.get("user_id") != str(user.pk):
+            raise signing.BadSignature("Token user mismatch.")
+
+        return base64.urlsafe_b64decode(data["challenge"])
+
+    except signing.SignatureExpired as exc:
+        raise ValidationError(
+            {
+                "detail": {
+                    "user_message": "Your time is over. Please start again.",
+                    "developer_message": f"{TOKEN_EXPIRED}: Restart the flow from the first step.",
+                }
+            }
+        ) from exc
+
+    except (signing.BadSignature, KeyError, TypeError, ValueError) as exc:
         raise ValidationError(
             {
                 "detail": {
