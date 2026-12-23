@@ -101,6 +101,7 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
         "password",
         "is_active",
         "is_email_verified",
+        "is_banned",
         "is_deleted",
         "deleted_at",
         "last_login",
@@ -166,13 +167,13 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
         self, request: HttpRequest, obj: DjAuthRestUser | None = None
     ) -> Any:
         """
-        Make is_banned, is_staff and is_superuser read-only when an admin views their own account.
+        Make is_staff and is_superuser read-only when an admin views their own account.
 
-        This stops an admin from banning themselves or removing their own access.
+        This stops an admin from removing their own access.
         """
         readonly = super().get_readonly_fields(request, obj)
         if obj is not None and obj.pk == request.user.pk:
-            return (*readonly, "is_banned", "is_staff", "is_superuser")
+            return (*readonly, "is_staff", "is_superuser")
         return readonly
 
     def get_fieldsets(
