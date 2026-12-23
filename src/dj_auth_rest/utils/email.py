@@ -159,6 +159,9 @@ class NoticeEmail(BaseEmail):
     """Notice-only email. A delivery failure is logged and never breaks the request."""
 
     def send(self, to: str | None = None, fail_silently: bool = True) -> int:
+        if not settings.SETTINGS.SEND_CONFIRMATION_AND_NOTIFICATION_EMAILS:
+            return 0
+
         try:
             return super().send(to, fail_silently=fail_silently)
         except Exception:

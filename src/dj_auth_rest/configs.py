@@ -53,6 +53,7 @@ default_settings: dict[str, ObjDict] = {
             "TOKEN_MAX_AGE_MINUTES": 10,
             "TOKEN_SALT": "dj-auth-rest",
             "SITE_NAME": "DJ Auth Rest",
+            "SEND_CONFIRMATION_AND_NOTIFICATION_EMAILS": True,
             "FRONTEND_URL": ObjDict(
                 {
                     "PROTOCOL": "http",
