@@ -83,10 +83,7 @@ class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Seri
         ):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This password reset link is not valid or has expired. Please ask for a new one.",
-                        "developer_message": f"{RESET_LINK_INVALID}: Send the user to the forgot password screen.",
-                    }
+                    "detail": f"{RESET_LINK_INVALID} - This password reset link is not valid or has expired. Please ask for a new one."
                 }
             )
 
@@ -132,19 +129,13 @@ class ChangePasswordSerializer(
         if _is_password_required() and not user.check_password(attrs["old_password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
         if user.check_password(attrs["new_password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your new password must be different from your old password.",
-                        "developer_message": f"{NEW_PASSWORD_SAME_AS_OLD}: Ask the user to enter a different new password.",
-                    }
+                    "detail": f"{NEW_PASSWORD_SAME_AS_OLD} - Your new password must be different from your old password."
                 }
             )
 
@@ -155,10 +146,7 @@ class ChangePasswordSerializer(
         except TokenError:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
-                    }
+                    "detail": f"{REFRESH_TOKEN_INVALID} - Your login is not valid anymore. Please log in again."
                 }
             )
 
@@ -166,10 +154,7 @@ class ChangePasswordSerializer(
         if str(refresh[jwt_settings.USER_ID_CLAIM]) != str(user.pk):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
-                    }
+                    "detail": f"{REFRESH_TOKEN_INVALID} - Your login is not valid anymore. Please log in again."
                 }
             )
 

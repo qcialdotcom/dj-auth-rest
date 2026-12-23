@@ -45,20 +45,14 @@ def get_user_id_from_challenge_token(token: str, purpose: str) -> str:
     except signing.SignatureExpired as exc:
         raise ValidationError(
             {
-                "detail": {
-                    "user_message": "Your time is over. Please start again.",
-                    "developer_message": f"{TOKEN_EXPIRED}: Restart the flow from the first step.",
-                }
+                "detail": f"{TOKEN_EXPIRED} - Your time is over. Please start again."
             }
         ) from exc
 
     except (signing.BadSignature, KeyError, TypeError) as exc:
         raise ValidationError(
             {
-                "detail": {
-                    "user_message": "Something went wrong. Please start again.",
-                    "developer_message": f"{TOKEN_INVALID}: Restart the flow from the first step.",
-                }
+                "detail": f"{TOKEN_INVALID} - Something went wrong. Please start again."
             }
         ) from exc
 
@@ -71,10 +65,7 @@ def get_user_from_challenge_token(token: str, purpose: str) -> AbstractBaseUser:
     except get_user_model().DoesNotExist as exc:
         raise ValidationError(
             {
-                "detail": {
-                    "user_message": "Something went wrong. Please start again.",
-                    "developer_message": f"{TOKEN_INVALID}: Restart the flow from the first step.",
-                }
+                "detail": f"{TOKEN_INVALID} - Something went wrong. Please start again."
             }
         ) from exc
 
@@ -107,20 +98,14 @@ def verify_passkey_challenge_token(
     except signing.SignatureExpired as exc:
         raise ValidationError(
             {
-                "detail": {
-                    "user_message": "Your time is over. Please start again.",
-                    "developer_message": f"{TOKEN_EXPIRED}: Restart the flow from the first step.",
-                }
+                "detail": f"{TOKEN_EXPIRED} - Your time is over. Please start again."
             }
         ) from exc
 
     except (signing.BadSignature, KeyError, TypeError, ValueError) as exc:
         raise ValidationError(
             {
-                "detail": {
-                    "user_message": "Something went wrong. Please start again.",
-                    "developer_message": f"{TOKEN_INVALID}: Restart the flow from the first step.",
-                }
+                "detail": f"{TOKEN_INVALID} - Something went wrong. Please start again."
             }
         ) from exc
 
@@ -131,10 +116,7 @@ def issue_social_auth_token(purpose: str, provider: SocialAccountProvider | str)
     except ValueError as exc:
         raise ValidationError(
             {
-                "detail": {
-                    "user_message": "This sign-in method is not available. Please try another way.",
-                    "developer_message": f"{PROVIDER_NOT_AVAILABLE}: Use a provider your app supports.",
-                }
+                "detail": f"{PROVIDER_NOT_AVAILABLE} - This sign-in method is not available. Please try another way."
             }
         ) from exc
 
@@ -160,19 +142,13 @@ def verify_social_auth_token(token: str, purpose: str) -> SocialAccountProvider:
     except signing.SignatureExpired as exc:
         raise ValidationError(
             {
-                "detail": {
-                    "user_message": "Your time is over. Please start again.",
-                    "developer_message": f"{TOKEN_EXPIRED}: Restart the flow from the first step.",
-                }
+                "detail": f"{TOKEN_EXPIRED} - Your time is over. Please start again."
             }
         ) from exc
 
     except (signing.BadSignature, KeyError, TypeError, ValueError) as exc:
         raise ValidationError(
             {
-                "detail": {
-                    "user_message": "Something went wrong. Please start again.",
-                    "developer_message": f"{TOKEN_INVALID}: Restart the flow from the first step.",
-                }
+                "detail": f"{TOKEN_INVALID} - Something went wrong. Please start again."
             }
         ) from exc

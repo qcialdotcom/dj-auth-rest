@@ -63,10 +63,7 @@ class BaseGithubAuthSerializer(BaseSocialAuthSerializer):
         if not client_id or not client_secret:
             raise APIException(
                 {
-                    "detail": {
-                        "user_message": "This sign-in method is not available right now. Please try another way.",
-                        "developer_message": f"{IMPROPER_CONFIGURATION}: Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET on the server.",
-                    }
+                    "detail": f"{IMPROPER_CONFIGURATION} - This sign-in method is not available right now. Please try another way."
                 }
             )
 
@@ -86,20 +83,14 @@ class BaseGithubAuthSerializer(BaseSocialAuthSerializer):
         except web_requests.Timeout:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "GitHub took too long to respond. Please try again.",
-                        "developer_message": f"{PROVIDER_NOT_AVAILABLE}: GitHub did not respond in time. Ask the user to try again.",
-                    }
+                    "detail": f"{PROVIDER_NOT_AVAILABLE} - GitHub took too long to respond. Please try again."
                 }
             )
 
         except (web_requests.HTTPError, web_requests.RequestException):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "We could not contact GitHub. Please try again later.",
-                        "developer_message": f"{PROVIDER_NOT_AVAILABLE}: The GitHub token request failed. Ask the user to try again later.",
-                    }
+                    "detail": f"{PROVIDER_NOT_AVAILABLE} - We could not contact GitHub. Please try again later."
                 }
             )
 
@@ -110,10 +101,7 @@ class BaseGithubAuthSerializer(BaseSocialAuthSerializer):
         if data.get("error") or not access_token:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "GitHub sign-in could not be completed. Please try again.",
-                        "developer_message": f"{TOKEN_INVALID}: The GitHub authorization code is invalid or expired. Ask the user to sign in with GitHub again.",
-                    }
+                    "detail": f"{TOKEN_INVALID} - GitHub sign-in could not be completed. Please try again."
                 }
             )
 
@@ -137,20 +125,14 @@ class BaseGithubAuthSerializer(BaseSocialAuthSerializer):
         except web_requests.Timeout:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "GitHub took too long to respond. Please try again.",
-                        "developer_message": f"{PROVIDER_NOT_AVAILABLE}: GitHub did not respond in time. Ask the user to try again.",
-                    }
+                    "detail": f"{PROVIDER_NOT_AVAILABLE} - GitHub took too long to respond. Please try again."
                 }
             )
 
         except (web_requests.HTTPError, web_requests.RequestException):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "We could not get your GitHub profile information. Please try again later.",
-                        "developer_message": f"{PROVIDER_NOT_AVAILABLE}: The GitHub profile request failed. Ask the user to try again later.",
-                    }
+                    "detail": f"{PROVIDER_NOT_AVAILABLE} - We could not get your GitHub profile information. Please try again later."
                 }
             )
 
@@ -174,20 +156,14 @@ class BaseGithubAuthSerializer(BaseSocialAuthSerializer):
         except web_requests.Timeout:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "GitHub took too long to respond. Please try again.",
-                        "developer_message": f"{PROVIDER_NOT_AVAILABLE}: GitHub did not respond in time. Ask the user to try again.",
-                    }
+                    "detail": f"{PROVIDER_NOT_AVAILABLE} - GitHub took too long to respond. Please try again."
                 }
             )
 
         except (web_requests.HTTPError, web_requests.RequestException):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "We could not get your verified GitHub email address. Please try again later.",
-                        "developer_message": f"{PROVIDER_NOT_AVAILABLE}: The GitHub emails request failed. Ask the user to try again later.",
-                    }
+                    "detail": f"{PROVIDER_NOT_AVAILABLE} - We could not get your verified GitHub email address. Please try again later."
                 }
             )
 
@@ -205,10 +181,7 @@ class BaseGithubAuthSerializer(BaseSocialAuthSerializer):
         if not primary_email:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your GitHub account does not have a primary verified email address.",
-                        "developer_message": f"{SOCIAL_ACCOUNT_EMAIL_NOT_VERIFIED}: Ask the user to verify their primary email address on GitHub.",
-                    }
+                    "detail": f"{SOCIAL_ACCOUNT_EMAIL_NOT_VERIFIED} - Your GitHub account does not have a primary verified email address."
                 }
             )
 
@@ -222,10 +195,7 @@ class BaseGithubAuthSerializer(BaseSocialAuthSerializer):
         if not provider_user_id:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "GitHub did not return a valid account. Please try again.",
-                        "developer_message": f"{SOCIAL_ACCOUNT_ID_MISSING}: GitHub did not return an account identifier.",
-                    }
+                    "detail": f"{SOCIAL_ACCOUNT_ID_MISSING} - GitHub did not return a valid account. Please try again."
                 }
             )
 
@@ -245,10 +215,7 @@ class BaseGithubAuthSerializer(BaseSocialAuthSerializer):
         if provider != SocialAccountProvider.GITHUB:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your sign-in session is invalid or has expired. Please try again.",
-                        "developer_message": f"{TOKEN_INVALID}: The OAuth state token is invalid or expired. Ask the user to start the GitHub sign-in again.",
-                    }
+                    "detail": f"{TOKEN_INVALID} - Your sign-in session is invalid or has expired. Please try again."
                 }
             )
 
@@ -365,10 +332,7 @@ class LoginOrRegisterGithubAuthSerializer(BaseGithubAuthSerializer):
         except IntegrityError:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This GitHub account is already linked to another user.",
-                        "developer_message": f"{SOCIAL_ACCOUNT_ALREADY_LINKED}: Ask the user to use a different GitHub account.",
-                    }
+                    "detail": f"{SOCIAL_ACCOUNT_ALREADY_LINKED} - This GitHub account is already linked to another user."
                 }
             )
 
@@ -405,10 +369,7 @@ class LinkGithubAuthSerializer(LinkPasswordMixin, BaseGithubAuthSerializer):
             if social_link:
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "This GitHub account is already linked to another user.",
-                            "developer_message": f"{SOCIAL_ACCOUNT_ALREADY_LINKED}: Ask the user to use a different GitHub account.",
-                        }
+                        "detail": f"{SOCIAL_ACCOUNT_ALREADY_LINKED} - This GitHub account is already linked to another user."
                     }
                 )
 
@@ -427,10 +388,7 @@ class LinkGithubAuthSerializer(LinkPasswordMixin, BaseGithubAuthSerializer):
             except IntegrityError:
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "This GitHub account is already linked to another user.",
-                            "developer_message": f"{SOCIAL_ACCOUNT_ALREADY_LINKED}: Ask the user to use a different GitHub account.",
-                        }
+                        "detail": f"{SOCIAL_ACCOUNT_ALREADY_LINKED} - This GitHub account is already linked to another user."
                     }
                 )
 

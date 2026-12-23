@@ -152,10 +152,7 @@ def _ensure_current_user_is_unauthenticated(request):
     if request.user.is_authenticated:
         raise serializers.ValidationError(
             {
-                "detail": {
-                    "user_message": "You are already logged in. You are not allowed to perform this action while logged in. Please log out first.",
-                    "developer_message": f"{ALREADY_AUTHENTICATED}: Ask the user to log out first.",
-                }
+                "detail": f"{ALREADY_AUTHENTICATED} - You are already logged in. You are not allowed to perform this action while logged in. Please log out first."
             }
         )
 
@@ -165,37 +162,25 @@ def _ensure_user_can_log_in(user):
     if user.is_banned:
         raise serializers.ValidationError(
             {
-                "detail": {
-                    "user_message": "This account has been banned. Please contact support.",
-                    "developer_message": f"{ACCOUNT_BANNED}: Show a message and ask the user to contact support.",
-                }
+                "detail": f"{ACCOUNT_BANNED} - This account has been banned. Please contact support."
             }
         )
     if user.is_deleted:
         raise serializers.ValidationError(
             {
-                "detail": {
-                    "user_message": "This account is marked for deletion. Please recover your account before logging in.",
-                    "developer_message": f"{ACCOUNT_DELETED}: Send the user to the account recovery screen.",
-                }
+                "detail": f"{ACCOUNT_DELETED} - This account is marked for deletion. Please recover your account before logging in."
             }
         )
     if not user.is_email_verified:
         raise serializers.ValidationError(
             {
-                "detail": {
-                    "user_message": "Please verify your email address before logging in. If you did not get the email, check your spam folder or ask for a new one.",
-                    "developer_message": f"{EMAIL_NOT_VERIFIED}: Show the option to send the verification email again.",
-                }
+                "detail": f"{EMAIL_NOT_VERIFIED} - Please verify your email address before logging in. If you did not get the email, check your spam folder or ask for a new one."
             }
         )
     if not user.is_active:
         raise serializers.ValidationError(
             {
-                "detail": {
-                    "user_message": "This account is not active. Please contact support for help.",
-                    "developer_message": f"{ACCOUNT_INACTIVE}: Show a message and ask the user to contact support.",
-                }
+                "detail": f"{ACCOUNT_INACTIVE} - This account is not active. Please contact support for help."
             }
         )
 
@@ -229,10 +214,7 @@ class PasswordConfirmationMixin:
         if attrs[self.password_field] != attrs[self.confirm_password_field]:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The two passwords are not the same. Please type the same password in both boxes.",
-                        "developer_message": f"{PASSWORDS_DO_NOT_MATCH}: Ask the user to enter the same password in both fields.",
-                    }
+                    "detail": f"{PASSWORDS_DO_NOT_MATCH} - The two passwords are not the same. Please type the same password in both boxes."
                 }
             )
         return super().validate(attrs)

@@ -75,10 +75,7 @@ class AccountRecoverConfirmSerializer(serializers.Serializer):
         ):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This recovery link is not valid or has expired. Please ask for a new one.",
-                        "developer_message": f"{RECOVERY_LINK_INVALID}: Send the user to the account recovery screen.",
-                    }
+                    "detail": f"{RECOVERY_LINK_INVALID} - This recovery link is not valid or has expired. Please ask for a new one."
                 }
             )
 
@@ -109,10 +106,7 @@ class AccountDeletionRequestSerializer(
         if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
         attrs["user"] = user

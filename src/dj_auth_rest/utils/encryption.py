@@ -55,9 +55,6 @@ def decrypt(token: str) -> str:
     except (InvalidToken, ValueError, TypeError, AttributeError) as exc:
         raise ValidationError(
             {
-                "detail": {
-                    "user_message": "Something went wrong. Please start again.",
-                    "developer_message": f"{TOKEN_INVALID}: Restart the flow from the first step.",
-                }
+                "detail": f"{TOKEN_INVALID} - Something went wrong. Please start again."
             }
         ) from exc

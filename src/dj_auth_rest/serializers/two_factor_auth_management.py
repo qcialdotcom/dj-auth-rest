@@ -40,10 +40,7 @@ class EnableTwoFactorSerializer(SensitiveActionPasswordMixin, serializers.Serial
         if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
         attrs["user"] = user
@@ -70,10 +67,7 @@ class DisableTwoFactorSerializer(SensitiveActionPasswordMixin, serializers.Seria
         if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
         attrs["user"] = user
@@ -131,10 +125,7 @@ class SetDefaultTwoFactorAuthMethodSerializer(serializers.Serializer):
         if not two_factor_auth.is_enabled:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Two-step login is not turned on for this account.",
-                        "developer_message": f"{TWO_FACTOR_NOT_ENABLED}: Ask the user to turn on two-step login first.",
-                    }
+                    "detail": f"{TWO_FACTOR_NOT_ENABLED} - Two-step login is not turned on for this account."
                 }
             )
         if (
@@ -143,10 +134,7 @@ class SetDefaultTwoFactorAuthMethodSerializer(serializers.Serializer):
         ):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The authenticator app is not set up for this account.",
-                        "developer_message": f"{TOTP_NOT_SET_UP}: Ask the user to set up the authenticator app first.",
-                    }
+                    "detail": f"{TOTP_NOT_SET_UP} - The authenticator app is not set up for this account."
                 }
             )
         attrs["user"] = user
@@ -176,10 +164,7 @@ class TotpCreateResponseSerializer(
         if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
 
@@ -188,20 +173,14 @@ class TotpCreateResponseSerializer(
         if not two_factor_auth.is_enabled:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Two-step login is not turned on for this account.",
-                        "developer_message": f"{TWO_FACTOR_NOT_ENABLED}: Ask the user to turn on two-step login first.",
-                    }
+                    "detail": f"{TWO_FACTOR_NOT_ENABLED} - Two-step login is not turned on for this account."
                 }
             )
 
         if two_factor_auth.is_totp_enabled:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "An authenticator app is already set up for this account.",
-                        "developer_message": f"{TOTP_ALREADY_SET_UP}: Do not start the setup again.",
-                    }
+                    "detail": f"{TOTP_ALREADY_SET_UP} - An authenticator app is already set up for this account."
                 }
             )
         attrs["user"] = user
@@ -234,10 +213,7 @@ class TotpConfirmRequestSerializer(serializers.Serializer):
         if not Totp.verify_totp_code(user, attrs["otp"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This code is wrong or too old. Please check your app and try again.",
-                        "developer_message": f"{TOTP_CODE_INVALID}: Ask the user to enter a new code.",
-                    }
+                    "detail": f"{TOTP_CODE_INVALID} - This code is wrong or too old. Please check your app and try again."
                 }
             )
         return attrs
@@ -267,20 +243,14 @@ class TotpRequestBackupCodesAgainSerializer(
         if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
         two_factor_auth, _ = TwoFactorAuth.objects.get_or_create(user=user)
         if not two_factor_auth.is_totp_enabled:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The authenticator app is not set up for this account.",
-                        "developer_message": f"{TOTP_NOT_SET_UP}: Ask the user to set up the authenticator app first.",
-                    }
+                    "detail": f"{TOTP_NOT_SET_UP} - The authenticator app is not set up for this account."
                 }
             )
         attrs["user"] = user
@@ -306,10 +276,7 @@ class DisableTotpSerializer(SensitiveActionPasswordMixin, serializers.Serializer
         if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
         attrs["user"] = user

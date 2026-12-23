@@ -167,10 +167,7 @@ def ratelimiting(
             ):
                 raise RateLimitExceeded(
                     {
-                        "detail": {
-                            "user_message": "Too many attempts. Please try again later.",
-                            "developer_message": f"{RATE_LIMIT_EXCEEDED}: Ask the user to wait before trying again.",
-                        }
+                        "detail": f"{RATE_LIMIT_EXCEEDED} - Too many attempts. Please try again later."
                     }
                 )
 

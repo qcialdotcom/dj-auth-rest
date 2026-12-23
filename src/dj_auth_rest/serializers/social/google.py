@@ -74,10 +74,7 @@ class BaseGoogleAuthSerializer(BaseSocialAuthSerializer):
         if not client_id:
             raise APIException(
                 {
-                    "detail": {
-                        "user_message": "This sign-in method is not available right now. Please try another way.",
-                        "developer_message": f"{IMPROPER_CONFIGURATION}: Set GOOGLE_CLIENT_ID on the server.",
-                    }
+                    "detail": f"{IMPROPER_CONFIGURATION} - This sign-in method is not available right now. Please try another way."
                 }
             )
 
@@ -91,10 +88,7 @@ class BaseGoogleAuthSerializer(BaseSocialAuthSerializer):
         except ValueError:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Google sign-in could not be completed. Please try again.",
-                        "developer_message": f"{TOKEN_INVALID}: The Google ID token is invalid or expired. Ask the user to sign in with Google again.",
-                    }
+                    "detail": f"{TOKEN_INVALID} - Google sign-in could not be completed. Please try again."
                 }
             )
 
@@ -103,20 +97,14 @@ class BaseGoogleAuthSerializer(BaseSocialAuthSerializer):
         if not email:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "We could not get your email address from Google. Please try again.",
-                        "developer_message": f"{SOCIAL_ACCOUNT_EMAIL_MISSING}: Google did not return an email address. Check the requested scopes.",
-                    }
+                    "detail": f"{SOCIAL_ACCOUNT_EMAIL_MISSING} - We could not get your email address from Google. Please try again."
                 }
             )
 
         if not user_info.get("email_verified"):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your Google email address is not verified. Please verify it with Google and try again.",
-                        "developer_message": f"{SOCIAL_ACCOUNT_EMAIL_NOT_VERIFIED}: Ask the user to verify their email address with Google.",
-                    }
+                    "detail": f"{SOCIAL_ACCOUNT_EMAIL_NOT_VERIFIED} - Your Google email address is not verified. Please verify it with Google and try again."
                 }
             )
 
@@ -228,10 +216,7 @@ class LoginOrRegisterGoogleAuthSerializer(BaseGoogleAuthSerializer):
         except IntegrityError:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This Google account is already linked to another user.",
-                        "developer_message": f"{SOCIAL_ACCOUNT_ALREADY_LINKED}: Ask the user to use a different Google account.",
-                    }
+                    "detail": f"{SOCIAL_ACCOUNT_ALREADY_LINKED} - This Google account is already linked to another user."
                 }
             )
 
@@ -265,10 +250,7 @@ class LinkGoogleAuthSerializer(LinkPasswordMixin, BaseGoogleAuthSerializer):
             if social_link:
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "This Google account is already linked to another user.",
-                            "developer_message": f"{SOCIAL_ACCOUNT_ALREADY_LINKED}: Ask the user to use a different Google account.",
-                        }
+                        "detail": f"{SOCIAL_ACCOUNT_ALREADY_LINKED} - This Google account is already linked to another user."
                     }
                 )
 
@@ -288,10 +270,7 @@ class LinkGoogleAuthSerializer(LinkPasswordMixin, BaseGoogleAuthSerializer):
             except IntegrityError:
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "This Google account is already linked to another user.",
-                            "developer_message": f"{SOCIAL_ACCOUNT_ALREADY_LINKED}: Ask the user to use a different Google account.",
-                        }
+                        "detail": f"{SOCIAL_ACCOUNT_ALREADY_LINKED} - This Google account is already linked to another user."
                     }
                 )
 

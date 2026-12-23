@@ -155,7 +155,7 @@ class AdminLoginRateLimitAndEmailTwoFactorAuthMiddleware:
         try:
             code = EmailOtp.generate_otp(user, Purpose.TWO_FACTOR_AUTH)
         except ValidationError as exc:
-            form.add_error(None, exc.detail["detail"]["user_message"])
+            form.add_error(None, exc.detail["detail"])
             return _render_login(request, form)
 
         TwoFactorOtpEmail(user, code).send()

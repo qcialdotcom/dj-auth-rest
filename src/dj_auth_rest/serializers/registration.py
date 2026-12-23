@@ -64,10 +64,7 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
         ).exists():
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This email is already in use. Please use a different email or log in.",
-                        "developer_message": f"{EMAIL_ALREADY_REGISTERED}: Ask the user to use a different email or log in.",
-                    }
+                    "detail": f"{EMAIL_ALREADY_REGISTERED} - This email is already in use. Please use a different email or log in."
                 }
             )
         return value
@@ -79,10 +76,7 @@ class RegisterSerializer(PasswordConfirmationMixin, serializers.Serializer):
         if user_model._default_manager.filter(username__iexact=value).exists():
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This username is already taken. Please choose a different one.",
-                        "developer_message": f"{USERNAME_TAKEN}: Ask the user to enter a different username.",
-                    }
+                    "detail": f"{USERNAME_TAKEN} - This username is already taken. Please choose a different one."
                 }
             )
         return value
@@ -126,49 +120,34 @@ class VerifyEmailSerializer(serializers.Serializer):
         ):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This verification link is not valid or has expired. Please ask for a new one.",
-                        "developer_message": f"{VERIFICATION_LINK_INVALID}: Show the option to send the verification email again.",
-                    }
+                    "detail": f"{VERIFICATION_LINK_INVALID} - This verification link is not valid or has expired. Please ask for a new one."
                 }
             )
         if not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
 
         if user.is_email_verified:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This email is already verified. You can log in.",
-                        "developer_message": f"{EMAIL_ALREADY_VERIFIED}: Send the user to the login screen.",
-                    }
+                    "detail": f"{EMAIL_ALREADY_VERIFIED} - This email is already verified. You can log in."
                 }
             )
 
         if user.is_banned:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This account has been banned. Please contact support.",
-                        "developer_message": f"{ACCOUNT_BANNED}: Show a message and ask the user to contact support.",
-                    }
+                    "detail": f"{ACCOUNT_BANNED} - This account has been banned. Please contact support."
                 }
             )
 
         if user.is_deleted:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This account is marked for deletion. Please recover your account before verifying your email.",
-                        "developer_message": f"{ACCOUNT_DELETED}: Send the user to the account recovery screen.",
-                    }
+                    "detail": f"{ACCOUNT_DELETED} - This account is marked for deletion. Please recover your account before verifying your email."
                 }
             )
 
@@ -208,10 +187,7 @@ class ResendVerificationEmailSerializer(serializers.Serializer):
         if user is not None and user.is_email_verified:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This email is already verified. You can log in.",
-                        "developer_message": f"{EMAIL_ALREADY_VERIFIED}: Send the user to the login screen.",
-                    }
+                    "detail": f"{EMAIL_ALREADY_VERIFIED} - This email is already verified. You can log in."
                 }
             )
 

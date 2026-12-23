@@ -137,10 +137,7 @@ class UserProfileSerializer(serializers.Serializer):
         if username_taken.exists():
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This username is already taken. Please choose a different one.",
-                        "developer_message": f"{USERNAME_TAKEN}: Ask the user to enter a different username.",
-                    }
+                    "detail": f"{USERNAME_TAKEN} - This username is already taken. Please choose a different one."
                 }
             )
         return value
@@ -179,10 +176,7 @@ class DpServerUploadSerializer(serializers.Serializer):
         if value.content_type not in settings.MODEL.USER.ALLOWED_DP_TYPES:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": f"Please upload a {_allowed_dp_types_label()} image.",
-                        "developer_message": f"{DP_TYPE_INVALID}: Ask the user to choose an image in an allowed format.",
-                    }
+                    "detail": f"{DP_TYPE_INVALID} - Please upload a {_allowed_dp_types_label()} image."
                 }
             )
 
@@ -190,10 +184,7 @@ class DpServerUploadSerializer(serializers.Serializer):
         if value.size > max_size:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": f"Image cannot be larger than {max_size / (1024 * 1024):g} MB.",
-                        "developer_message": f"{DP_TOO_LARGE}: Ask the user to choose a smaller image.",
-                    }
+                    "detail": f"{DP_TOO_LARGE} - Image cannot be larger than {max_size / (1024 * 1024):g} MB."
                 }
             )
         return value
@@ -214,10 +205,7 @@ class DpServerUploadSerializer(serializers.Serializer):
             instance.save(update_fields=["dp"])
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "We could not save your image. Please try again.",
-                        "developer_message": f"{DP_NOT_PRIVATE}: Could not make the image private. Try again.",
-                    }
+                    "detail": f"{DP_NOT_PRIVATE} - We could not save your image. Please try again."
                 }
             )
 
@@ -313,10 +301,7 @@ class DpPresignedUploadConfirmSerializer(serializers.Serializer):
         if ".." in value or not value.startswith(f"{folder}{user.pk}/"):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This image could not be used. Please upload it again.",
-                        "developer_message": f"{DP_KEY_INVALID}: Send the key returned by the presigned upload URL endpoint.",
-                    }
+                    "detail": f"{DP_KEY_INVALID} - This image could not be used. Please upload it again."
                 }
             )
 
@@ -327,10 +312,7 @@ class DpPresignedUploadConfirmSerializer(serializers.Serializer):
         except ClientError:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "We could not find the uploaded image. Please upload it again.",
-                        "developer_message": f"{DP_NOT_FOUND}: Upload the file to the presigned URL before confirming.",
-                    }
+                    "detail": f"{DP_NOT_FOUND} - We could not find the uploaded image. Please upload it again."
                 }
             )
 
@@ -341,10 +323,7 @@ class DpPresignedUploadConfirmSerializer(serializers.Serializer):
             client.delete_object(Bucket=bucket, Key=value)
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": f"Image cannot be larger than {max_size / (1024 * 1024):g} MB.",
-                        "developer_message": f"{DP_TOO_LARGE}: Ask the user to choose a smaller image.",
-                    }
+                    "detail": f"{DP_TOO_LARGE} - Image cannot be larger than {max_size / (1024 * 1024):g} MB."
                 }
             )
 
@@ -355,10 +334,7 @@ class DpPresignedUploadConfirmSerializer(serializers.Serializer):
             client.delete_object(Bucket=bucket, Key=value)
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": f"Please upload a {_allowed_dp_types_label()} image.",
-                        "developer_message": f"{DP_TYPE_INVALID}: Upload a valid image in an allowed format.",
-                    }
+                    "detail": f"{DP_TYPE_INVALID} - Please upload a {_allowed_dp_types_label()} image."
                 }
             )
 
@@ -387,10 +363,7 @@ class DpPresignedUploadConfirmSerializer(serializers.Serializer):
         except ClientError:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This image could not be used. Please upload it again.",
-                        "developer_message": f"{DP_NOT_FOUND}: Upload the file again.",
-                    }
+                    "detail": f"{DP_NOT_FOUND} - This image could not be used. Please upload it again."
                 }
             )
 

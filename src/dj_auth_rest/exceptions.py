@@ -27,10 +27,7 @@ def user_not_found_exception_handler(exc, context):
     if isinstance(exc, User.DoesNotExist):
         return Response(
             {
-                "detail": {
-                    "user_message": "We could not find your account. Please log in again.",
-                    "developer_message": f"{USER_NOT_FOUND}: Clear the saved login and send the user to the login screen.",
-                }
+                "detail": f"{USER_NOT_FOUND} - We could not find your account. Please log in again."
             },
             status=status.HTTP_401_UNAUTHORIZED,
         )

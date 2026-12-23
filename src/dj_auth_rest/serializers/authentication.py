@@ -79,10 +79,7 @@ class LoginSerializer(serializers.Serializer):
             if candidate is None or not candidate.check_password(attrs["password"]):
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "The email or password is wrong. Please try again.",
-                            "developer_message": f"{LOGIN_CREDENTIALS_INVALID}: Ask the user to check the email and password.",
-                        }
+                        "detail": f"{LOGIN_CREDENTIALS_INVALID} - The email or password is wrong. Please try again."
                     }
                 )
             user = candidate
@@ -164,10 +161,7 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
         if not two_factor_auth.is_enabled:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Two-step login is not turned on for this account.",
-                        "developer_message": f"{TWO_FACTOR_NOT_ENABLED}: Do not ask for a verification method.",
-                    }
+                    "detail": f"{TWO_FACTOR_NOT_ENABLED} - Two-step login is not turned on for this account."
                 }
             )
 
@@ -178,10 +172,7 @@ class ChooseTwoFactorMethodSerializer(serializers.Serializer):
         ):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The authenticator app is not set up for this account. Please choose another method.",
-                        "developer_message": f"{TOTP_NOT_SET_UP}: Ask the user to choose the email method.",
-                    }
+                    "detail": f"{TOTP_NOT_SET_UP} - The authenticator app is not set up for this account. Please choose another method."
                 }
             )
 
@@ -240,10 +231,7 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
         if not two_factor_auth.is_enabled:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Two-step login is not turned on for this account.",
-                        "developer_message": f"{TWO_FACTOR_NOT_ENABLED}: Do not ask for a verification code.",
-                    }
+                    "detail": f"{TWO_FACTOR_NOT_ENABLED} - Two-step login is not turned on for this account."
                 }
             )
 
@@ -252,29 +240,20 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
             if not otp:
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "Please enter the code we sent to your email.",
-                            "developer_message": f"{OTP_REQUIRED}: Ask the user to enter the email code.",
-                        }
+                        "detail": f"{OTP_REQUIRED} - Please enter the code we sent to your email."
                     }
                 )
 
             if len(str(otp)) != settings.MODEL.EMAIL_OTP.LENGTH:
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": f"The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
-                            "developer_message": f"{OTP_LENGTH_INVALID}: The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
-                        }
+                        "detail": f"{OTP_LENGTH_INVALID} - The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits."
                     }
                 )
             if not EmailOtp.is_otp_valid(otp, user, Purpose.TWO_FACTOR_AUTH):
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "This email code is wrong or too old. Please try again or ask for a new code.",
-                            "developer_message": f"{EMAIL_OTP_INVALID}: Ask the user to try again or request a new code.",
-                        }
+                        "detail": f"{EMAIL_OTP_INVALID} - This email code is wrong or too old. Please try again or ask for a new code."
                     }
                 )
 
@@ -283,19 +262,13 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
             if not two_factor_auth.is_totp_enabled:
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "The authenticator app is not set up for this account. Please choose another method.",
-                            "developer_message": f"{TOTP_NOT_SET_UP}: Ask the user to choose the email method.",
-                        }
+                        "detail": f"{TOTP_NOT_SET_UP} - The authenticator app is not set up for this account. Please choose another method."
                     }
                 )
             if not (otp or backup_code):
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "Please enter the code from your authenticator app or a backup code.",
-                            "developer_message": f"{TOTP_CODE_REQUIRED}: Ask the user for the app code or a backup code.",
-                        }
+                        "detail": f"{TOTP_CODE_REQUIRED} - Please enter the code from your authenticator app or a backup code."
                     }
                 )
             if otp:
@@ -303,20 +276,14 @@ class VerifyTwoFactorSerializer(serializers.Serializer):
                     totp_failed.send(sender=self.__class__, user=user)
                     raise serializers.ValidationError(
                         {
-                            "detail": {
-                                "user_message": "This app code is wrong or too old. Please check your app and try again.",
-                                "developer_message": f"{TOTP_CODE_INVALID}: Ask the user to enter a new code.",
-                            }
+                            "detail": f"{TOTP_CODE_INVALID} - This app code is wrong or too old. Please check your app and try again."
                         }
                     )
             elif not Totp.verify_backup_code(user, backup_code):
                 totp_recovery_code_failed.send(sender=self.__class__, user=user)
                 raise serializers.ValidationError(
                     {
-                        "detail": {
-                            "user_message": "This backup code is wrong or was already used. Please try another one.",
-                            "developer_message": f"{BACKUP_CODE_INVALID}: Ask the user to enter a different backup code.",
-                        }
+                        "detail": f"{BACKUP_CODE_INVALID} - This backup code is wrong or was already used. Please try another one."
                     }
                 )
 
@@ -354,10 +321,7 @@ class LogoutSerializer(serializers.Serializer):
         except TokenError:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
-                    }
+                    "detail": f"{REFRESH_TOKEN_INVALID} - Your login is not valid anymore. Please log in again."
                 }
             )
 
@@ -365,10 +329,7 @@ class LogoutSerializer(serializers.Serializer):
         if str(refresh[jwt_settings.USER_ID_CLAIM]) != str(user.pk):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
-                    }
+                    "detail": f"{REFRESH_TOKEN_INVALID} - Your login is not valid anymore. Please log in again."
                 }
             )
 
@@ -383,10 +344,7 @@ class LogoutSerializer(serializers.Serializer):
         except TokenError:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
-                    }
+                    "detail": f"{REFRESH_TOKEN_INVALID} - Your login is not valid anymore. Please log in again."
                 }
             )
         return {
@@ -433,10 +391,7 @@ class LogoutFromAllDevicesExceptCurrentSerializer(serializers.Serializer):
         except TokenError:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
-                    }
+                    "detail": f"{REFRESH_TOKEN_INVALID} - Your login is not valid anymore. Please log in again."
                 }
             )
 
@@ -444,10 +399,7 @@ class LogoutFromAllDevicesExceptCurrentSerializer(serializers.Serializer):
         if str(refresh[jwt_settings.USER_ID_CLAIM]) != str(user.pk):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your login is not valid anymore. Please log in again.",
-                        "developer_message": f"{REFRESH_TOKEN_INVALID}: Clear the saved login and send the user to the login screen.",
-                    }
+                    "detail": f"{REFRESH_TOKEN_INVALID} - Your login is not valid anymore. Please log in again."
                 }
             )
 

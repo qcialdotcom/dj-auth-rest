@@ -23,10 +23,7 @@ class CurrentUserOnly(permissions.IsAuthenticated):
     """
 
     message: ClassVar = {
-        "detail": {
-            "user_message": "You do not have permission to do this.",
-            "developer_message": f"{PERMISSION_DENIED}: Only the owner can access this resource.",
-        }
+        "detail": f"{PERMISSION_DENIED} - You do not have permission to do this."
     }
 
     def has_object_permission(self, request, view, obj):

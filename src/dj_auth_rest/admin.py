@@ -255,7 +255,7 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
             except ValidationError as error:
                 self.message_user(
                     request,
-                    f"{user.email}: {error.detail['detail']['user_message']}",
+                    f"{user.email}: {error.detail['detail']}",
                     messages.WARNING,
                 )
             else:
@@ -442,7 +442,7 @@ class TotpAdmin(admin.ModelAdmin):
                 Totp.disable_totp(totp.user)
             except ValidationError as error:
                 self.message_user(
-                    request, error.detail["detail"]["user_message"], messages.WARNING
+                    request, error.detail["detail"], messages.WARNING
                 )
             else:
                 done += 1

@@ -104,10 +104,7 @@ class BaseSocialAuthSerializer(serializers.Serializer):
 
         raise serializers.ValidationError(
             {
-                "detail": {
-                    "user_message": "We could not create a username for your account. Please try again or contact support.",
-                    "developer_message": f"{USERNAME_INVALID_FORMAT}: Could not generate a username that matches USERNAME_VALIDATOR_REGEX. Check the regex setting.",
-                }
+                "detail": f"{USERNAME_INVALID_FORMAT} - We could not create a username for your account. Please try again or contact support."
             }
         )
 
@@ -152,20 +149,14 @@ class LinkPasswordMixin(SensitiveActionPasswordMixin, serializers.Serializer):
         if not user.has_usable_password():
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This account has no password yet, so we cannot confirm it is you. Please set a password first.",
-                        "developer_message": f"{PASSWORD_NOT_SET}: Ask the user to set a password before linking.",
-                    }
+                    "detail": f"{PASSWORD_NOT_SET} - This account has no password yet, so we cannot confirm it is you. Please set a password first."
                 }
             )
 
         if not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the correct password.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
 
@@ -201,10 +192,7 @@ class BaseUnlinkAuthSerializer(SensitiveActionPasswordMixin, serializers.Seriali
         if _is_password_required() and not user.has_usable_password():
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This account has no password yet, so we cannot confirm it is you. Please set a password first.",
-                        "developer_message": f"{PASSWORD_NOT_SET}: Ask the user to set a password before unlinking.",
-                    }
+                    "detail": f"{PASSWORD_NOT_SET} - This account has no password yet, so we cannot confirm it is you. Please set a password first."
                 }
             )
 
@@ -214,20 +202,14 @@ class BaseUnlinkAuthSerializer(SensitiveActionPasswordMixin, serializers.Seriali
         ).exists():
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": f"Your {self.PROVIDER} account is not linked, so there is nothing to unlink.",
-                        "developer_message": f"{SOCIAL_ACCOUNT_NOT_LINKED}: Do not call unlink for this provider. Check the link status first.",
-                    }
+                    "detail": f"{SOCIAL_ACCOUNT_NOT_LINKED} - Your {self.PROVIDER} account is not linked, so there is nothing to unlink."
                 }
             )
 
         if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the correct password.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
 

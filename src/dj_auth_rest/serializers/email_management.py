@@ -48,19 +48,13 @@ class RequestNewEmailSerializer(SensitiveActionPasswordMixin, serializers.Serial
         if value == user.email.lower():
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Your new email must be different from your current email.",
-                        "developer_message": f"{NEW_EMAIL_SAME_AS_CURRENT}: Ask the user to enter a different email.",
-                    }
+                    "detail": f"{NEW_EMAIL_SAME_AS_CURRENT} - Your new email must be different from your current email."
                 }
             )
         if _is_email_taken(value):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This email is already in use. Please use a different email.",
-                        "developer_message": f"{EMAIL_ALREADY_REGISTERED}: Ask the user to use a different email.",
-                    }
+                    "detail": f"{EMAIL_ALREADY_REGISTERED} - This email is already in use. Please use a different email."
                 }
             )
         return value
@@ -75,10 +69,7 @@ class RequestNewEmailSerializer(SensitiveActionPasswordMixin, serializers.Serial
         ):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "The password is wrong. Please try again.",
-                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the password again.",
-                    }
+                    "detail": f"{PASSWORD_INCORRECT} - The password is wrong. Please try again."
                 }
             )
         return attrs
@@ -113,10 +104,7 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
         if len(str(attrs["new_email_otp"])) != settings.MODEL.EMAIL_OTP.LENGTH:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": f"The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
-                        "developer_message": f"{OTP_LENGTH_INVALID}: The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits.",
-                    }
+                    "detail": f"{OTP_LENGTH_INVALID} - The code must be exactly {settings.MODEL.EMAIL_OTP.LENGTH} digits."
                 }
             )
 
@@ -124,10 +112,7 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
         if pending is None or not pending.new_email:
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "No email change is in progress. Please start again.",
-                        "developer_message": f"{EMAIL_CHANGE_NOT_STARTED}: Send the user to the change email screen.",
-                    }
+                    "detail": f"{EMAIL_CHANGE_NOT_STARTED} - No email change is in progress. Please start again."
                 }
             )
 
@@ -135,10 +120,7 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
         if _is_email_taken(pending.new_email, exclude_pk=user.pk):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "Someone else registered this email before you could verify it. Please start again with a different email.",
-                        "developer_message": f"{EMAIL_ALREADY_REGISTERED}: Ask the user to start again with a different email.",
-                    }
+                    "detail": f"{EMAIL_ALREADY_REGISTERED} - Someone else registered this email before you could verify it. Please start again with a different email."
                 }
             )
 
@@ -147,10 +129,7 @@ class ConfirmNewEmailSerializer(serializers.Serializer):
         ):
             raise serializers.ValidationError(
                 {
-                    "detail": {
-                        "user_message": "This code is wrong or too old. Please try again or ask for a new code.",
-                        "developer_message": f"{EMAIL_OTP_INVALID}: Ask the user to try again or request a new code.",
-                    }
+                    "detail": f"{EMAIL_OTP_INVALID} - This code is wrong or too old. Please try again or ask for a new code."
                 }
             )
 
