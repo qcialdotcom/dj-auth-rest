@@ -13,8 +13,10 @@ from ..configs import settings
 from ..constants import PASSWORD_INCORRECT, RECOVERY_LINK_INVALID
 from ..utils.email import account_recovery_token_generator, decode_uid
 from .common import (
+    SensitiveActionPasswordMixin,
     _email_field,
     _ensure_current_user_is_unauthenticated,
+    _is_password_required,
     _password_field,
     _revoke_all_refresh_tokens,
     _token_field,
@@ -94,7 +96,9 @@ class AccountRecoverConfirmSerializer(serializers.Serializer):
         }
 
 
-class AccountDeletionRequestSerializer(serializers.Serializer):
+class AccountDeletionRequestSerializer(
+    SensitiveActionPasswordMixin, serializers.Serializer
+):
     password = _password_field(min_length=None)
     message = serializers.CharField(read_only=True)
 
@@ -102,7 +106,7 @@ class AccountDeletionRequestSerializer(serializers.Serializer):
         attrs = super().validate(attrs)
 
         user = self.context["request"].user
-        if not user.check_password(attrs["password"]):
+        if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
                     "detail": {

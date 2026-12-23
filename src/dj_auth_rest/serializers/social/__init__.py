@@ -19,7 +19,12 @@ from ...constants import (
     USERNAME_INVALID_FORMAT,
 )
 from ...models import SocialAccountLinked
-from ..common import _ensure_user_can_log_in, _password_field
+from ..common import (
+    SensitiveActionPasswordMixin,
+    _ensure_user_can_log_in,
+    _is_password_required,
+    _password_field,
+)
 
 USERNAME_MAX_ATTEMPTS = 50
 
@@ -125,7 +130,7 @@ class BaseSocialAuthSerializer(serializers.Serializer):
             return username_part, username_part
 
 
-class LinkPasswordMixin(serializers.Serializer):
+class LinkPasswordMixin(SensitiveActionPasswordMixin, serializers.Serializer):
     """
     Require and check the account password before linking a social
     authentication provider.
@@ -138,6 +143,9 @@ class LinkPasswordMixin(serializers.Serializer):
         Validate that the account has a password and that the supplied
         password matches the authenticated user.
         """
+
+        if not _is_password_required():
+            return super().validate(attrs)
 
         user = self.context["request"].user
 
@@ -164,7 +172,7 @@ class LinkPasswordMixin(serializers.Serializer):
         return super().validate(attrs)
 
 
-class BaseUnlinkAuthSerializer(serializers.Serializer):
+class BaseUnlinkAuthSerializer(SensitiveActionPasswordMixin, serializers.Serializer):
     """
     Base serializer for unlinking a social authentication provider
     from a user account.
@@ -190,7 +198,7 @@ class BaseUnlinkAuthSerializer(serializers.Serializer):
 
         _ensure_user_can_log_in(user)
 
-        if not user.has_usable_password():
+        if _is_password_required() and not user.has_usable_password():
             raise serializers.ValidationError(
                 {
                     "detail": {
@@ -213,7 +221,7 @@ class BaseUnlinkAuthSerializer(serializers.Serializer):
                 }
             )
 
-        if not user.check_password(attrs["password"]):
+        if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
                     "detail": {

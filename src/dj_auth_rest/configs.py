@@ -54,6 +54,7 @@ default_settings: dict[str, ObjDict] = {
             "TOKEN_SALT": "dj-auth-rest",
             "SITE_NAME": "DJ Auth Rest",
             "SEND_CONFIRMATION_AND_NOTIFICATION_EMAILS": True,
+            "NEED_PASSWORD_TO_PERFORM_SENSITIVE_ACTIONS": True,
             "FRONTEND_URL": ObjDict(
                 {
                     "PROTOCOL": "http",

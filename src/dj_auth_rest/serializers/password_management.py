@@ -22,8 +22,10 @@ from ..constants import (
 from ..utils.email import decode_uid, password_reset_token_generator
 from .common import (
     PasswordConfirmationMixin,
+    SensitiveActionPasswordMixin,
     _email_field,
     _ensure_current_user_is_unauthenticated,
+    _is_password_required,
     _password_field,
     _revoke_all_refresh_tokens,
     _token_field,
@@ -104,7 +106,10 @@ class PasswordResetConfirmSerializer(PasswordConfirmationMixin, serializers.Seri
         }
 
 
-class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer):
+class ChangePasswordSerializer(
+    SensitiveActionPasswordMixin, PasswordConfirmationMixin, serializers.Serializer
+):
+    current_password_field = "old_password"
     password_field = "new_password"
     confirm_password_field = "confirm_new_password"
 
@@ -124,7 +129,7 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
         attrs = super().validate(attrs)
 
         user = self.context["request"].user
-        if not user.check_password(attrs["old_password"]):
+        if _is_password_required() and not user.check_password(attrs["old_password"]):
             raise serializers.ValidationError(
                 {
                     "detail": {
@@ -133,7 +138,7 @@ class ChangePasswordSerializer(PasswordConfirmationMixin, serializers.Serializer
                     }
                 }
             )
-        if attrs["old_password"] == attrs["new_password"]:
+        if user.check_password(attrs["new_password"]):
             raise serializers.ValidationError(
                 {
                     "detail": {

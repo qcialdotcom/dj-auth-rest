@@ -20,14 +20,16 @@ from ..constants import (
 from ..models import Totp, TwoFactorAuth, TwoFactorAuthType
 from .common import (
     TWO_FACTOR_OPTIONS,
+    SensitiveActionPasswordMixin,
     ValueLabelOptionSerializer,
+    _is_password_required,
     _otp_field,
     _password_field,
     _two_factor_method_field,
 )
 
 
-class EnableTwoFactorSerializer(serializers.Serializer):
+class EnableTwoFactorSerializer(SensitiveActionPasswordMixin, serializers.Serializer):
     password = _password_field(min_length=None)
     message = serializers.CharField(read_only=True)
 
@@ -35,7 +37,7 @@ class EnableTwoFactorSerializer(serializers.Serializer):
         attrs = super().validate(attrs)
 
         user = self.context["request"].user
-        if not user.check_password(attrs["password"]):
+        if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
                     "detail": {
@@ -57,7 +59,7 @@ class EnableTwoFactorSerializer(serializers.Serializer):
         }
 
 
-class DisableTwoFactorSerializer(serializers.Serializer):
+class DisableTwoFactorSerializer(SensitiveActionPasswordMixin, serializers.Serializer):
     password = _password_field(min_length=None)
     message = serializers.CharField(read_only=True)
 
@@ -65,7 +67,7 @@ class DisableTwoFactorSerializer(serializers.Serializer):
         attrs = super().validate(attrs)
 
         user = self.context["request"].user
-        if not user.check_password(attrs["password"]):
+        if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
                     "detail": {
@@ -160,7 +162,9 @@ class SetDefaultTwoFactorAuthMethodSerializer(serializers.Serializer):
         }
 
 
-class TotpCreateResponseSerializer(serializers.Serializer):
+class TotpCreateResponseSerializer(
+    SensitiveActionPasswordMixin, serializers.Serializer
+):
     password = _password_field(min_length=None)
     uri = serializers.CharField(read_only=True)
     secret = serializers.CharField(read_only=True)
@@ -169,7 +173,7 @@ class TotpCreateResponseSerializer(serializers.Serializer):
         attrs = super().validate(attrs)
 
         user = self.context["request"].user
-        if not user.check_password(attrs["password"]):
+        if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
                     "detail": {
@@ -247,7 +251,9 @@ class TotpConfirmRequestSerializer(serializers.Serializer):
         return {"backup_codes": backup_codes}
 
 
-class TotpRequestBackupCodesAgainSerializer(serializers.Serializer):
+class TotpRequestBackupCodesAgainSerializer(
+    SensitiveActionPasswordMixin, serializers.Serializer
+):
     password = _password_field(min_length=None)
     backup_codes = serializers.ListField(
         child=serializers.CharField(),
@@ -258,7 +264,7 @@ class TotpRequestBackupCodesAgainSerializer(serializers.Serializer):
         attrs = super().validate(attrs)
 
         user = self.context["request"].user
-        if not user.check_password(attrs["password"]):
+        if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
                     "detail": {
@@ -289,7 +295,7 @@ class TotpRequestBackupCodesAgainSerializer(serializers.Serializer):
         return {"backup_codes": backup_codes}
 
 
-class DisableTotpSerializer(serializers.Serializer):
+class DisableTotpSerializer(SensitiveActionPasswordMixin, serializers.Serializer):
     password = _password_field(min_length=None)
     message = serializers.CharField(read_only=True)
 
@@ -297,7 +303,7 @@ class DisableTotpSerializer(serializers.Serializer):
         attrs = super().validate(attrs)
 
         user = self.context["request"].user
-        if not user.check_password(attrs["password"]):
+        if _is_password_required() and not user.check_password(attrs["password"]):
             raise serializers.ValidationError(
                 {
                     "detail": {

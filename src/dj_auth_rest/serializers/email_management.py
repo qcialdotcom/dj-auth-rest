@@ -19,7 +19,13 @@ from ..constants import (
     PASSWORD_INCORRECT,
 )
 from ..models import EmailOtp, PendingEmailChange, Purpose
-from .common import _email_field, _otp_field, _password_field
+from .common import (
+    SensitiveActionPasswordMixin,
+    _email_field,
+    _is_password_required,
+    _otp_field,
+    _password_field,
+)
 
 
 def _is_email_taken(email, exclude_pk=None) -> bool:
@@ -31,7 +37,7 @@ def _is_email_taken(email, exclude_pk=None) -> bool:
     return qs.exists()
 
 
-class RequestNewEmailSerializer(serializers.Serializer):
+class RequestNewEmailSerializer(SensitiveActionPasswordMixin, serializers.Serializer):
     new_email = _email_field()
     password = _password_field(min_length=None)
     message = serializers.CharField(read_only=True)
@@ -64,7 +70,9 @@ class RequestNewEmailSerializer(serializers.Serializer):
 
         attrs["user"] = self.context["request"].user
 
-        if not attrs["user"].check_password(attrs["password"]):
+        if _is_password_required() and not attrs["user"].check_password(
+            attrs["password"]
+        ):
             raise serializers.ValidationError(
                 {
                     "detail": {

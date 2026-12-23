@@ -13,6 +13,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
     OutstandingToken,
 )
 
+from ..configs import settings
 from ..constants import (
     ACCOUNT_BANNED,
     ACCOUNT_DELETED,
@@ -197,6 +198,25 @@ def _ensure_user_can_log_in(user):
                 }
             }
         )
+
+
+def _is_password_required() -> bool:
+    return settings.SETTINGS.NEED_PASSWORD_TO_PERFORM_SENSITIVE_ACTIONS
+
+
+class SensitiveActionPasswordMixin:
+    """
+    Removes `current_password_field` when
+    NEED_PASSWORD_TO_PERFORM_SENSITIVE_ACTIONS is False.
+    """
+
+    current_password_field = "password"
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if not _is_password_required():
+            fields.pop(self.current_password_field)
+        return fields
 
 
 class PasswordConfirmationMixin:
