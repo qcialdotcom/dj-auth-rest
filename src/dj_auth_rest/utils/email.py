@@ -221,6 +221,25 @@ class TotpDisabledEmail(NoticeEmail):
 
 
 # =================================================
+# Passkey Management
+# =================================================
+
+
+class PasskeyRegisteredEmail(NoticeEmail):
+    template_name = settings.EMAIL_TEMPLATES.PASSKEY_REGISTERED
+
+    def __init__(self, user: AbstractBaseUser, passkey_name: str, **context) -> None:
+        super().__init__(user, passkey_name=passkey_name, **context)
+
+
+class PasskeyDeletedEmail(NoticeEmail):
+    template_name = settings.EMAIL_TEMPLATES.PASSKEY_DELETED
+
+    def __init__(self, user: AbstractBaseUser, passkey_name: str, **context) -> None:
+        super().__init__(user, passkey_name=passkey_name, **context)
+
+
+# =================================================
 # Password Management
 # =================================================
 

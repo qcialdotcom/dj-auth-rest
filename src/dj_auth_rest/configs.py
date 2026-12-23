@@ -129,6 +129,9 @@ default_settings: dict[str, ObjDict] = {
             "TWO_FACTOR_DISABLED": "dj_auth_rest/email/two_factor_disabled.html",
             "TOTP_ENABLED": "dj_auth_rest/email/totp_enabled.html",
             "TOTP_DISABLED": "dj_auth_rest/email/totp_disabled.html",
+            # Passkey management
+            "PASSKEY_REGISTERED": "dj_auth_rest/email/passkey_registered.html",
+            "PASSKEY_DELETED": "dj_auth_rest/email/passkey_deleted.html",
             # Password management
             "PASSWORD_RESET": "dj_auth_rest/email/password_reset.html",
             "PASSWORD_RESET_SUCCESS": "dj_auth_rest/email/password_reset_success.html",

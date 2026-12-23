@@ -39,6 +39,10 @@ account_restored = Signal()
 password_changed = Signal()
 email_changed = Signal()
 
+# Passkey
+passkey_registered = Signal()
+passkey_deleted = Signal()
+
 # Social authentication
 social_linked = Signal()
 social_unlinked = Signal()
