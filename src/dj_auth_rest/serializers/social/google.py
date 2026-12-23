@@ -12,9 +12,11 @@ from django.utils import timezone
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 
 from ...configs import SOCIAL_AUTH_GOOGLE, settings
 from ...constants import (
+    IMPROPER_CONFIGURATION,
     SOCIAL_ACCOUNT_ALREADY_LINKED,
     SOCIAL_ACCOUNT_EMAIL_MISSING,
     SOCIAL_ACCOUNT_EMAIL_NOT_VERIFIED,
@@ -65,13 +67,25 @@ class BaseGoogleAuthSerializer(BaseSocialAuthSerializer):
     def validate_token(self, value):
         """Validate a Google ID token."""
 
+        client_id = settings.SOCIAL_AUTH.PROVIDER_SETTINGS[
+            SOCIAL_AUTH_GOOGLE
+        ].GOOGLE_CLIENT_ID
+
+        if not client_id:
+            raise APIException(
+                {
+                    "detail": {
+                        "user_message": "This sign-in method is not available right now. Please try another way.",
+                        "developer_message": f"{IMPROPER_CONFIGURATION}: Set GOOGLE_CLIENT_ID on the server.",
+                    }
+                }
+            )
+
         try:
             user_info = id_token.verify_oauth2_token(
                 value,
                 google_requests.Request(),
-                settings.SOCIAL_AUTH.PROVIDER_SETTINGS[
-                    SOCIAL_AUTH_GOOGLE
-                ].GOOGLE_CLIENT_ID,
+                client_id,
             )
 
         except ValueError:

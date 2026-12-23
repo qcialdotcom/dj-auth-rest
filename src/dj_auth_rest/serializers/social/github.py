@@ -11,9 +11,11 @@ from django.contrib.auth.hashers import make_password
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 
 from ...configs import SOCIAL_AUTH_GITHUB, settings
 from ...constants import (
+    IMPROPER_CONFIGURATION,
     PROVIDER_NOT_AVAILABLE,
     SOCIAL_ACCOUNT_ALREADY_LINKED,
     SOCIAL_ACCOUNT_EMAIL_NOT_VERIFIED,
@@ -54,17 +56,27 @@ class BaseGithubAuthSerializer(BaseSocialAuthSerializer):
     def _get_access_token(code: str) -> str:
         """Exchange a GitHub authorization code for an access token."""
 
+        config = settings.SOCIAL_AUTH.PROVIDER_SETTINGS[SOCIAL_AUTH_GITHUB]
+        client_id = config.GITHUB_CLIENT_ID
+        client_secret = config.GITHUB_CLIENT_SECRET
+
+        if not client_id or not client_secret:
+            raise APIException(
+                {
+                    "detail": {
+                        "user_message": "This sign-in method is not available right now. Please try another way.",
+                        "developer_message": f"{IMPROPER_CONFIGURATION}: Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET on the server.",
+                    }
+                }
+            )
+
         try:
             response = web_requests.post(
                 BaseGithubAuthSerializer.GITHUB_ACCESS_TOKEN_URL,
                 headers={"Accept": "application/json"},
                 data={
-                    "client_id": settings.SOCIAL_AUTH[
-                        SOCIAL_AUTH_GITHUB
-                    ].GITHUB_CLIENT_ID,
-                    "client_secret": settings.SOCIAL_AUTH[
-                        SOCIAL_AUTH_GITHUB
-                    ].GITHUB_CLIENT_SECRET,
+                    "client_id": client_id,
+                    "client_secret": client_secret,
                     "code": code,
                 },
                 timeout=15,
