@@ -24,6 +24,11 @@ from ...signals import (
     social_linked,
     social_unlinked,
 )
+from ...utils.email import (
+    LoginNotificationEmail,
+    SocialAccountLinkedEmail,
+    SocialAccountUnlinkedEmail,
+)
 from ...utils.ratelimiting import password_ratelimiting
 from ...utils.token import TokenPurpose, issue_social_auth_token
 from . import BaseSocialAuthViewSet
@@ -103,6 +108,12 @@ class GithubAuthViewSet(BaseSocialAuthViewSet):
             user=user,
             provider=SocialAccountProvider.GITHUB,
         )
+        LoginNotificationEmail(user).send()
+
+        if serializer.auto_linked:
+            SocialAccountLinkedEmail(
+                user, provider=SocialAccountProvider.GITHUB.label
+            ).send()
 
         serializer = self.get_serializer(
             {
@@ -117,6 +128,7 @@ class GithubAuthViewSet(BaseSocialAuthViewSet):
         )
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def link(self, request):
         """
         Link a GitHub account to the authenticated user.
@@ -140,6 +152,9 @@ class GithubAuthViewSet(BaseSocialAuthViewSet):
             user=request.user,
             provider=SocialAccountProvider.GITHUB,
         )
+        SocialAccountLinkedEmail(
+            request.user, provider=SocialAccountProvider.GITHUB.label
+        ).send()
 
         return Response(
             status=status.HTTP_204_NO_CONTENT,
@@ -170,6 +185,9 @@ class GithubAuthViewSet(BaseSocialAuthViewSet):
             user=user,
             provider=SocialAccountProvider.GITHUB,
         )
+        SocialAccountUnlinkedEmail(
+            user, provider=SocialAccountProvider.GITHUB.label
+        ).send()
 
         return Response(
             status=status.HTTP_204_NO_CONTENT,

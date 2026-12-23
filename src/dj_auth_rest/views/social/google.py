@@ -24,6 +24,11 @@ from ...signals import (
     social_linked,
     social_unlinked,
 )
+from ...utils.email import (
+    LoginNotificationEmail,
+    SocialAccountLinkedEmail,
+    SocialAccountUnlinkedEmail,
+)
 from ...utils.ratelimiting import password_ratelimiting
 from . import BaseSocialAuthViewSet
 
@@ -81,6 +86,12 @@ class GoogleAuthViewSet(BaseSocialAuthViewSet):
             user=user,
             provider=SocialAccountProvider.GOOGLE,
         )
+        LoginNotificationEmail(user).send()
+
+        if serializer.auto_linked:
+            SocialAccountLinkedEmail(
+                user, provider=SocialAccountProvider.GOOGLE.label
+            ).send()
 
         serializer = self.get_serializer(
             {
@@ -95,6 +106,7 @@ class GoogleAuthViewSet(BaseSocialAuthViewSet):
         )
 
     @action(detail=False, methods=["post"])
+    @password_ratelimiting()
     def link(self, request):
         """
         Link a Google account to the authenticated user.
@@ -118,6 +130,9 @@ class GoogleAuthViewSet(BaseSocialAuthViewSet):
             user=request.user,
             provider=SocialAccountProvider.GOOGLE,
         )
+        SocialAccountLinkedEmail(
+            request.user, provider=SocialAccountProvider.GOOGLE.label
+        ).send()
 
         return Response(
             status=status.HTTP_204_NO_CONTENT,
@@ -148,6 +163,9 @@ class GoogleAuthViewSet(BaseSocialAuthViewSet):
             user=user,
             provider=SocialAccountProvider.GOOGLE,
         )
+        SocialAccountUnlinkedEmail(
+            user, provider=SocialAccountProvider.GOOGLE.label
+        ).send()
 
         return Response(
             status=status.HTTP_204_NO_CONTENT,

@@ -125,6 +125,45 @@ class BaseSocialAuthSerializer(serializers.Serializer):
             return username_part, username_part
 
 
+class LinkPasswordMixin(serializers.Serializer):
+    """
+    Require and check the account password before linking a social
+    authentication provider.
+    """
+
+    password = _password_field(min_length=None)
+
+    def validate(self, attrs):
+        """
+        Validate that the account has a password and that the supplied
+        password matches the authenticated user.
+        """
+
+        user = self.context["request"].user
+
+        if not user.has_usable_password():
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "This account has no password yet, so we cannot confirm it is you. Please set a password first.",
+                        "developer_message": f"{PASSWORD_NOT_SET}: Ask the user to set a password before linking.",
+                    }
+                }
+            )
+
+        if not user.check_password(attrs["password"]):
+            raise serializers.ValidationError(
+                {
+                    "detail": {
+                        "user_message": "The password is wrong. Please try again.",
+                        "developer_message": f"{PASSWORD_INCORRECT}: Ask the user to enter the correct password.",
+                    }
+                }
+            )
+
+        return super().validate(attrs)
+
+
 class BaseUnlinkAuthSerializer(serializers.Serializer):
     """
     Base serializer for unlinking a social authentication provider

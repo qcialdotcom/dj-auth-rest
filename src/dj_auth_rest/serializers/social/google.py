@@ -22,7 +22,11 @@ from ...constants import (
 )
 from ...models import SocialAccountLinked, SocialAccountProvider
 from ..common import _ensure_current_user_is_unauthenticated, _ensure_user_can_log_in
-from . import BaseSocialAuthSerializer, BaseUnlinkAuthSerializer
+from . import (
+    BaseSocialAuthSerializer,
+    BaseUnlinkAuthSerializer,
+    LinkPasswordMixin,
+)
 
 
 class BaseGoogleAuthSerializer(BaseSocialAuthSerializer):
@@ -115,6 +119,9 @@ class LoginOrRegisterGoogleAuthSerializer(BaseGoogleAuthSerializer):
     registers a new user account and Google association.
     """
 
+    # True when this login linked the provider to an already existing user.
+    auto_linked = False
+
     def create(self, validated_data):
         """Log in the user if the Google account is linked, otherwise register."""
 
@@ -177,7 +184,7 @@ class LoginOrRegisterGoogleAuthSerializer(BaseGoogleAuthSerializer):
         user_model = get_user_model()
 
         try:
-            user, _ = user_model.objects.get_or_create(
+            user, created = user_model.objects.get_or_create(
                 email=email,
                 defaults={
                     "username": self._generate_unique_username(),
@@ -191,6 +198,7 @@ class LoginOrRegisterGoogleAuthSerializer(BaseGoogleAuthSerializer):
 
         except IntegrityError:
             user = user_model.objects.get(email=email)
+            created = False
 
         _ensure_user_can_log_in(user)
 
@@ -213,10 +221,12 @@ class LoginOrRegisterGoogleAuthSerializer(BaseGoogleAuthSerializer):
                 }
             )
 
+        self.auto_linked = not created
+
         return user
 
 
-class LinkGoogleAuthSerializer(BaseGoogleAuthSerializer):
+class LinkGoogleAuthSerializer(LinkPasswordMixin, BaseGoogleAuthSerializer):
     """Link a Google account to an authenticated user."""
 
     def create(self, validated_data):

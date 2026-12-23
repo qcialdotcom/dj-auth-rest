@@ -27,6 +27,7 @@ from . import (
     BaseAuthStateSerializer,
     BaseSocialAuthSerializer,
     BaseUnlinkAuthSerializer,
+    LinkPasswordMixin,
 )
 
 
@@ -252,6 +253,9 @@ class LoginOrRegisterGithubAuthSerializer(BaseGithubAuthSerializer):
     registers a new user account and GitHub association.
     """
 
+    # True when this login linked the provider to an already existing user.
+    auto_linked = False
+
     def create(self, validated_data):
         """Log in the user if the GitHub account is linked, otherwise register."""
 
@@ -320,7 +324,7 @@ class LoginOrRegisterGithubAuthSerializer(BaseGithubAuthSerializer):
         user_model = get_user_model()
 
         try:
-            user, _ = user_model.objects.get_or_create(
+            user, created = user_model.objects.get_or_create(
                 email=email,
                 defaults={
                     "username": self._generate_unique_username(),
@@ -333,6 +337,7 @@ class LoginOrRegisterGithubAuthSerializer(BaseGithubAuthSerializer):
             )
         except IntegrityError:
             user = user_model.objects.get(email=email)
+            created = False
 
         _ensure_user_can_log_in(user)
 
@@ -355,10 +360,12 @@ class LoginOrRegisterGithubAuthSerializer(BaseGithubAuthSerializer):
                 }
             )
 
+        self.auto_linked = not created
+
         return user
 
 
-class LinkGithubAuthSerializer(BaseGithubAuthSerializer):
+class LinkGithubAuthSerializer(LinkPasswordMixin, BaseGithubAuthSerializer):
     """Link a GitHub account to an authenticated user."""
 
     def create(self, validated_data):
