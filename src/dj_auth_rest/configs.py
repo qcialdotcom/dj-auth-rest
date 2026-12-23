@@ -190,7 +190,12 @@ default_settings: dict[str, ObjDict] = {
             "DP_PRESIGNED_UPLOAD_URL": "dj_auth_rest.serializers.me.DpPresignedUploadUrlSerializer",
             "DP_PRESIGNED_UPLOAD_CONFIRM": "dj_auth_rest.serializers.me.DpPresignedUploadConfirmSerializer",
             # passkey management
-            # added in the future
+            "PASSKEY": "dj_auth_rest.serializers.passkey.PasskeySerializer",
+            "PASSKEY_REGISTER_BEGIN": "dj_auth_rest.serializers.passkey.PasskeyRegisterBeginSerializer",
+            "PASSKEY_REGISTER_COMPLETE": "dj_auth_rest.serializers.passkey.PasskeyRegisterCompleteSerializer",
+            "PASSKEY_LOGIN_BEGIN": "dj_auth_rest.serializers.passkey.PasskeyLoginBeginSerializer",
+            "PASSKEY_LOGIN_COMPLETE": "dj_auth_rest.serializers.passkey.PasskeyLoginCompleteSerializer",
+            "PASSKEY_DELETE": "dj_auth_rest.serializers.passkey.PasskeyDeleteSerializer",
             # Social authentication
             "SOCIAL_LINK_STATUS_LIST": "dj_auth_rest.serializers.social.SocialLinkStatusListSerializer",
             "GOOGLE_LOGIN_OR_REGISTER": "dj_auth_rest.serializers.social.google.LoginOrRegisterGoogleAuthSerializer",
