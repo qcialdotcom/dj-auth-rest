@@ -31,10 +31,6 @@ def _get_client_ip(request) -> str:
     return BaseThrottle().get_ident(request)
 
 
-def _get_url_path(request) -> str:
-    return request.path
-
-
 def _get_user(request, field_name):
     if request.user.is_authenticated:
         return request.user
@@ -46,6 +42,8 @@ def _get_user(request, field_name):
 
     if not value or not isinstance(value, str):
         return None
+
+    value = value.strip()
 
     user_model = get_user_model()
 
@@ -151,13 +149,13 @@ def ratelimiting(
         @wraps(view_func)
         def wrapper(view, request, *args, **kwargs):
             ip = _get_client_ip(request)
-            url_path = _get_url_path(request)
+            view_name = view_func.__qualname__  # same for every URL of this view
             user = _get_user(request, user_field)
             user_id = str(user.pk) if user is not None else None
 
-            ip_cache_key = f"ratelimit:{purpose}:{ip}:{url_path}"
+            ip_cache_key = f"ratelimit:{purpose}:{ip}:{view_name}"
             user_cache_key = (
-                f"ratelimit:{purpose}:{user_id}:{url_path}" if user_id else None
+                f"ratelimit:{purpose}:{user_id}:{view_name}" if user_id else None
             )
 
             if not _acquire_attempt(

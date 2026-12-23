@@ -41,6 +41,8 @@ def _get_user_by_email(email):
     if not email or not isinstance(email, str):
         return None
 
+    email = email.strip()
+
     user_model = get_user_model()
     email_field = user_model.get_email_field_name()
 
