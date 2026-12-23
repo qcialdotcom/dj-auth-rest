@@ -21,6 +21,7 @@ from django.utils.html import format_html
 from rest_framework.exceptions import ValidationError
 
 from .configs import settings
+from .forms import DjAuthRestUserAdminForm
 from .models import (
     BackupCode,
     DjAuthRestUser,
@@ -73,6 +74,7 @@ class DjAuthRestUserAdmin(admin.ModelAdmin):
     >>>        pass
     """
 
+    form = DjAuthRestUserAdminForm
     list_display = (
         "email",
         "is_active",
